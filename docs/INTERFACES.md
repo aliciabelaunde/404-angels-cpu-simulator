@@ -68,6 +68,7 @@ After every micro-step, `modCore` calls `Bus_Paint`, `Cache_Paint`, `VM_Paint`, 
 | Function | Description |
 |---|---|
 | `Bus_Reset()` | All buffers to High-Z |
+| `Bus_ResetPulse()` | Bus_Reset + turns on the RESET line of the control bus for one pulse (used by BtnReset) |
 | `Bus_ControlWord(signals As String)` | Sets the active control word, e.g. `"En_PC Ld_MAR"` |
 | `Bus_MemRead(vaddr As Long, isInstr As Boolean) As Long` | CPU memory read |
 | `Bus_MemWrite(vaddr As Long, value As Long)` | CPU memory write |
