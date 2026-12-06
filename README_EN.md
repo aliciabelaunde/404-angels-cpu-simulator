@@ -340,13 +340,18 @@ Encoding example: `21h` = `0010 00 01`, which is operation 2 (ADD), destination 
 
 ## 8. Program directory
 
-The programs are not written inside the VBA code. They live in the cells of the Programs sheet, in columns K to R (8 slots, one column per program), and the [`programs/`](programs/) folder keeps a copy of the first three.
+The programs are not written inside the VBA code. They live in the cells of the Programs sheet, in columns K to R (8 slots, one column per program), and the [`programs/`](programs/) folder keeps a copy of each one. There is one program per topic, so every part of the computer has a program that shows it. Line 1 of each program is its name and line 2 is a short description that the catalog shows next to the name.
 
-| # | Program | What it shows | Result |
-|---|---|---|---|
-| 1 | [`01_loops_factorial.asm`](programs/01_loops_factorial.asm) | Nested loops with AX, BX, CX and DX | `5! = 120 = 78h` at `101h` |
-| 2 | [`02_keyboard_echo.asm`](programs/02_keyboard_echo.asm) | `IN` / `OUT`: whatever is typed on the keyboard appears on the LCD | 8 characters on the LCD |
-| 3 | [`03_page_faults.asm`](programs/03_page_faults.asm) | Scattered accesses to pages 8–14: page faults, FIFO, write back and cache misses | `SUM = 23h` at `1DFh` |
+| # | Program | What it shows | Watch | Result |
+|---|---|---|---|---|
+| 1 | [`01_loops_factorial.asm`](programs/01_loops_factorial.asm) | Nested loops, the ALU and the flags ZF and CF | CPU | `5! = 120 = 78h` at `101h` |
+| 2 | [`02_keyboard_echo.asm`](programs/02_keyboard_echo.asm) | `IN` / `OUT`: whatever is typed on the keyboard appears on the LCD | IO | 8 characters on the LCD |
+| 3 | [`03_page_faults.asm`](programs/03_page_faults.asm) | Page faults, FIFO replacement, write back and swap | Memory | `SUM = 23h` at `1DFh` |
+| 4 | [`04_load_store.asm`](programs/04_load_store.asm) | `LOAD` / `STORE` with a direct address: READ and WRITE on the control bus | CPU | `2Ah` at `102h` |
+| 5 | [`05_cache_hits.asm`](programs/05_cache_hits.asm) | Reads on the same line (hits) and on different lines (misses) | Cache | L1D: 7 hits and 5 misses |
+| 6 | [`06_flags.asm`](programs/06_flags.asm) | `ADD` and `SUB` setting CF (carry and borrow), SF and ZF | CPU | `AX = 0`, ZF = 1 |
+
+Slots 7 and 8 are empty, so NEW always has room.
 
 ### CRUD editor
 
@@ -359,9 +364,7 @@ Write the program number (1 to 8) in cell H4 and press a button:
 | **SAVE** | Update | Copies the editor to the program in H4 and saves the file, so it is kept after closing Excel. Line 1 is the name |
 | **DELETE** | Delete | Asks for confirmation and empties the slot |
 
-The catalog list (A5:D8) shows the name of each program, or `(empty)`. A message in the Result row turns green when the action worked and red when it did not (for example, a number outside 1 to 8 or a full catalog).
-
-The [`programs/examples`](programs/examples/) folder also has 18 short examples, one per instruction type, each with its input and expected output. Its [README](programs/examples/README.md) explains how to run them.
+The catalog list (A5:C12) shows the number, name and description of each program, or `(empty)`. A message in the Result row turns green when the action worked and red when it did not (for example, a number outside 1 to 8 or a full catalog).
 
 The assembler works in two passes. It accepts labels (`LOOP:`), comments (`;`), decimal or hexadecimal numbers (`0Ch`, `1E0h`) and the `ORG` and `DB` directives. Lines with errors turn red and show what is wrong.
 
@@ -471,8 +474,7 @@ The board is in GitHub Projects with the columns Backlog → Ready → In progre
 ├── 404 Angels - CPU Simulator.xlsm   # final spreadsheet (releases only)
 ├── README.md                         # Spanish documentation
 ├── README_EN.md                      # English documentation
-├── programs/                         # the 3 catalog programs (.asm)
-│   └── examples/                     # 18 examples, one per instruction type
+├── programs/                         # the 6 catalog programs (.asm), one per topic
 ├── src/                              # VBA modules (.bas), one per subsystem
 │   ├── modCore.bas  modBus.bas  modCache.bas
 │   ├── modVirtualMemory.bas  modIO.bas  modAssembler.bas
