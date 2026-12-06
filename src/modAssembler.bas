@@ -20,6 +20,8 @@ Option Explicit
 Private Const MAX_LINES As Long = 100
 Private Const ED_ROW As Long = 11       ' first editor row
 Private Const CAT_ROW As Long = 6       ' first catalog row
+Private Const NUM_PROGRAMS As Long = 8  ' catalog slots: columns K (1) to R (8)
+Private Const SEL_CELL As String = "H4" ' cell where the user writes the program number
 
 ' --- Program image (result of the last assembly) -------------------------------
 Private Image(0 To 511) As Long         ' bytes of the 512-byte virtual space
@@ -440,20 +442,28 @@ End Function
 
 '==============================================================================
 '  5. SHEET "Programs"
-'     A4:F7     catalog: the programs saved on "disk" (columns K, L, M)
+'     A4:E8     catalog list: programs 1-4 in A:B, programs 5-8 in C:D
+'     G4:H8     program number (H4) and the CRUD buttons OPEN, NEW, SAVE, DELETE
 '     A9:B9     result of the last assembly
 '     A11:E110  editor: A line, B source code, C address, D bytes, E status
-'     K5:M105   catalog programs (one line per cell, first line = name)
+'     K5:R105   catalog programs on "disk" (one line per cell, first line = name)
 '
 '  The programs are NOT inside the VBA code: they are written in the cells.
 '==============================================================================
 
+' A header with white text on dark grey. In a range of several cells the text
+' is written once and centered across the range.
 Private Sub AsmHeader(ByVal c As Range, ByVal txt As String)
-    c.Value = txt
+    c.Value = ""
+    c.Cells(1, 1).Value = txt
     c.Font.Bold = True
     c.Font.Color = RGB(255, 255, 255)
     c.Interior.Color = RGB(64, 64, 64)
-    c.HorizontalAlignment = xlCenter
+    If c.Cells.Count > 1 Then
+        c.HorizontalAlignment = xlCenterAcrossSelection
+    Else
+        c.HorizontalAlignment = xlCenter
+    End If
 End Sub
 
 Private Sub AsmButton(ByVal ws As Worksheet, ByVal nm As String, ByVal where As Range, _
@@ -480,7 +490,7 @@ Private Function ProgramName(ByVal ws As Worksheet, ByVal k As Long) As String
     Dim s As String
     s = Trim(CStr(ws.Cells(CAT_ROW, 10 + k).Value))
     If Left(s, 1) = ";" Then s = Trim(Mid(s, 2))
-    If s = "" Then s = "(empty: paste the program in column " & Chr(Asc("J") + k) & ")"
+    If s = "" Then s = "(empty)"
     ProgramName = s
 End Function
 
@@ -497,13 +507,29 @@ Public Sub Asm_SetupSheet()
     ws.Range("A1").Font.Bold = True
     ws.Range("A2").Value = "Catalog (disk) -> OPEN -> editor -> ASSEMBLE -> LOAD PROGRAM -> virtual memory"
 
-    ' catalog list
-    AsmHeader ws.Range("A4:F4"), "CATALOG"
-    For k = 1 To 3
-        ws.Cells(4 + k, 1).Value = k
-        ws.Cells(4 + k, 1).HorizontalAlignment = xlCenter
-        AsmButton ws, "Open" & k, ws.Cells(4 + k, 6), "OPEN " & k, "BtnOpenProgram" & k, RGB(47, 117, 181)
+    ' catalog list: programs 1-4 in columns A:B, programs 5-8 in columns C:D
+    AsmHeader ws.Range("A4:E4"), "CATALOG"
+    For k = 1 To NUM_PROGRAMS
+        ws.Cells(CatalogRow(k), CatalogCol(k)).Value = k
+        ws.Cells(CatalogRow(k), CatalogCol(k)).HorizontalAlignment = xlCenter
+        ws.Cells(CatalogRow(k), CatalogCol(k)).Font.Bold = True
     Next k
+
+    ' CRUD panel: the user writes the program number in H4 and presses a button
+    On Error Resume Next
+    For k = 1 To 3
+        ws.Shapes("btnAsmOpen" & k).Delete      ' old OPEN 1-3 buttons (v2.0)
+    Next k
+    On Error GoTo 0
+    AsmHeader ws.Range("G4"), "PROGRAM #"
+    ws.Range(SEL_CELL).Value = 1
+    ws.Range(SEL_CELL).HorizontalAlignment = xlCenter
+    ws.Range(SEL_CELL).Font.Bold = True
+    ws.Range(SEL_CELL).Interior.Color = RGB(255, 242, 204)
+    AsmButton ws, "Open", ws.Range("G5:H5"), "OPEN", "BtnOpen", RGB(47, 117, 181)
+    AsmButton ws, "New", ws.Range("G6:H6"), "NEW", "BtnNew", RGB(112, 48, 160)
+    AsmButton ws, "Save", ws.Range("G7:H7"), "SAVE", "BtnSave", RGB(84, 130, 53)
+    AsmButton ws, "Delete", ws.Range("G8:H8"), "DELETE", "BtnDelete", RGB(192, 0, 0)
 
     ' result line and main buttons
     ws.Range("A9").Value = "Result"
@@ -528,7 +554,7 @@ Public Sub Asm_SetupSheet()
     ws.Range("C11:C110").HorizontalAlignment = xlCenter
 
     ' catalog columns (only the headers; the programs stay as they are)
-    For k = 1 To 3
+    For k = 1 To NUM_PROGRAMS
         AsmHeader ws.Cells(CAT_ROW - 1, 10 + k), "PROGRAM " & k
         ws.Range(ws.Cells(CAT_ROW, 10 + k), ws.Cells(CAT_ROW + MAX_LINES - 1, 10 + k)).NumberFormat = "@"
     Next k
@@ -540,22 +566,70 @@ Public Sub Asm_SetupSheet()
     ws.Columns("E").ColumnWidth = 40
     ws.Columns("F:I").ColumnWidth = 9
     ws.Columns("J").ColumnWidth = 2
-    ws.Columns("K:M").ColumnWidth = 34
+    ws.Columns("K:R").ColumnWidth = 34
 
     ShowCatalog ws
 End Sub
 
+' Row and column of program k in the catalog list (1-4 left, 5-8 right)
+Private Function CatalogRow(ByVal k As Long) As Long
+    CatalogRow = 5 + ((k - 1) Mod 4)
+End Function
+
+Private Function CatalogCol(ByVal k As Long) As Long
+    If k <= 4 Then
+        CatalogCol = 1
+    Else
+        CatalogCol = 3
+    End If
+End Function
+
 Private Sub ShowCatalog(ByVal ws As Worksheet)
     Dim k As Long
-    For k = 1 To 3
-        ws.Cells(4 + k, 2).Value = ProgramName(ws, k)
+    For k = 1 To NUM_PROGRAMS
+        ws.Cells(CatalogRow(k), CatalogCol(k) + 1).Value = ProgramName(ws, k)
     Next k
 End Sub
 
-' OPEN 1 / 2 / 3: copies a catalog program into the editor
+' The 100 cells of program k on "disk" (column K for 1 ... column R for 8)
+Private Function ProgramCells(ByVal ws As Worksheet, ByVal k As Long) As Range
+    Set ProgramCells = ws.Range(ws.Cells(CAT_ROW, 10 + k), ws.Cells(CAT_ROW + MAX_LINES - 1, 10 + k))
+End Function
+
+Private Function IsEmptyProgram(ByVal ws As Worksheet, ByVal k As Long) As Boolean
+    IsEmptyProgram = (Application.WorksheetFunction.CountA(ProgramCells(ws, k)) = 0)
+End Function
+
+' Shows a message in the result line: green = OK, red = problem
+Private Sub ShowResult(ByVal ws As Worksheet, ByVal txt As String, ByVal ok As Boolean)
+    ws.Range("B9").Value = txt
+    If ok Then
+        ws.Range("B9").Interior.Color = RGB(198, 239, 206)
+    Else
+        ws.Range("B9").Interior.Color = RGB(255, 199, 206)
+    End If
+End Sub
+
+' Program number written in H4, or 0 if it is not a number from 1 to 8
+Private Function SelectedProgram(ByVal ws As Worksheet) As Long
+    Dim v As Variant
+    v = ws.Range(SEL_CELL).Value
+    SelectedProgram = 0
+    If IsNumeric(v) And CStr(v) <> "" Then
+        If CLng(v) >= 1 And CLng(v) <= NUM_PROGRAMS Then
+            SelectedProgram = CLng(v)
+        End If
+    End If
+    If SelectedProgram = 0 Then
+        ShowResult ws, "Write a program number from 1 to " & NUM_PROGRAMS & " in cell " & SEL_CELL & ".", False
+    End If
+End Function
+
+' Copies program k from the catalog into the editor
 Private Sub OpenProgram(ByVal k As Long)
     Dim ws As Worksheet, i As Long
     Set ws = GetSheet(SH_PROGRAMS)
+    ws.Range(SEL_CELL).Value = k            ' SAVE will write back to this program
     ws.Range("B11:E110").ClearContents      ' empty the editor first
     For i = 1 To MAX_LINES
         If CStr(ws.Cells(CAT_ROW + i - 1, 10 + k).Value) <> "" Then
@@ -578,6 +652,81 @@ End Sub
 
 Public Sub BtnOpenProgram3()
     OpenProgram 3
+End Sub
+
+'==============================================================================
+'  CRUD of the catalog: OPEN (read), NEW (create), SAVE (update), DELETE
+'  They all use the program number written in cell H4.
+'==============================================================================
+Public Sub BtnOpen()
+    Dim ws As Worksheet, k As Long
+    Set ws = GetSheet(SH_PROGRAMS)
+    k = SelectedProgram(ws)
+    If k = 0 Then Exit Sub
+    If IsEmptyProgram(ws, k) Then
+        ShowResult ws, "Program " & k & " is empty. Press NEW to create a program.", False
+        Exit Sub
+    End If
+    OpenProgram k
+End Sub
+
+' NEW: creates a program in the first empty slot and opens it in the editor
+Public Sub BtnNew()
+    Dim ws As Worksheet, k As Long, slot As Long
+    Set ws = GetSheet(SH_PROGRAMS)
+    slot = 0
+    For k = NUM_PROGRAMS To 1 Step -1
+        If IsEmptyProgram(ws, k) Then slot = k
+    Next k
+    If slot = 0 Then
+        ShowResult ws, "The catalog is full (" & NUM_PROGRAMS & " programs). DELETE one first.", False
+        Exit Sub
+    End If
+    ws.Cells(CAT_ROW, 10 + slot).Value = "; New program " & slot
+    OpenProgram slot
+    ShowResult ws, "Program " & slot & " created. Write it in the editor, keep its name in line 1 and press SAVE.", True
+End Sub
+
+' SAVE: copies the editor into the program written in H4 and saves the file
+Public Sub BtnSave()
+    Dim ws As Worksheet, k As Long, i As Long
+    Set ws = GetSheet(SH_PROGRAMS)
+    k = SelectedProgram(ws)
+    If k = 0 Then Exit Sub
+    If Trim(CStr(ws.Cells(ED_ROW, 2).Value)) = "" Then
+        ShowResult ws, "Line 1 must have the program name, for example:  ; My program", False
+        Exit Sub
+    End If
+    ProgramCells(ws, k).ClearContents
+    For i = 1 To MAX_LINES
+        If CStr(ws.Cells(ED_ROW + i - 1, 2).Value) <> "" Then
+            ws.Cells(CAT_ROW + i - 1, 10 + k).Value = ws.Cells(ED_ROW + i - 1, 2).Value
+        End If
+    Next i
+    ShowCatalog ws
+    ThisWorkbook.Save                       ' the catalog stays after closing Excel
+    ShowResult ws, "Program " & k & " saved: " & ProgramName(ws, k), True
+End Sub
+
+' DELETE: removes the program written in H4 after a confirmation
+Public Sub BtnDelete()
+    Dim ws As Worksheet, k As Long, answer As VbMsgBoxResult
+    Set ws = GetSheet(SH_PROGRAMS)
+    k = SelectedProgram(ws)
+    If k = 0 Then Exit Sub
+    If IsEmptyProgram(ws, k) Then
+        ShowResult ws, "Program " & k & " is already empty.", False
+        Exit Sub
+    End If
+    answer = MsgBox("Delete program " & k & ": " & ProgramName(ws, k) & "?", vbYesNo + vbQuestion, TEAM_NAME)
+    If answer = vbNo Then
+        ShowResult ws, "Nothing was deleted.", True
+        Exit Sub
+    End If
+    ProgramCells(ws, k).ClearContents
+    ShowCatalog ws
+    ThisWorkbook.Save
+    ShowResult ws, "Program " & k & " deleted.", True
 End Sub
 
 ' Reads the editor, assembles it and shows address, bytes and errors per line
