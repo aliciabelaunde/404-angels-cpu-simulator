@@ -252,12 +252,24 @@ End Sub
 '  Colors: green = P 1    gray = P 0    blue = page 15 (I/O)
 '          yellow = used now    red = page fault    orange = FIFO victim
 '==============================================================================
+' Same style as the CPU and Cache sheets (modCore, modCache):
+'   column headers = blue RGB(47, 111, 181), title and section bars = navy RGB(31, 42, 74)
 Private Sub HeaderCell(ByVal c As Range, ByVal txt As String)
     c.Value = txt
     c.Font.Bold = True
     c.Font.Color = RGB(255, 255, 255)
-    c.Interior.Color = RGB(64, 64, 64)
+    c.Interior.Color = RGB(47, 111, 181)
     c.HorizontalAlignment = xlCenter
+End Sub
+
+' Navy bar: text written once and centered across the range
+Private Sub SectionBar(ByVal c As Range, ByVal txt As String)
+    c.Value = ""
+    c.Cells(1, 1).Value = txt
+    c.Font.Bold = True
+    c.Font.Color = RGB(255, 255, 255)
+    c.Interior.Color = RGB(31, 42, 74)
+    c.HorizontalAlignment = xlCenterAcrossSelection
 End Sub
 
 Private Function AreaName(ByVal vpn As Long) As String
@@ -274,12 +286,11 @@ Public Sub VM_SetupSheet()
     Dim ws As Worksheet, i As Long
     Set ws = GetSheet(SH_MEMORY)
     ws.Cells.Clear
-    ws.Cells.Font.Name = "Consolas"
+    ws.Cells.Font.Name = "Calibri"
     ws.Cells.Font.Size = 10
 
-    ws.Range("A1").Value = TEAM_NAME & " - Virtual memory and page table"
-    ws.Range("A1").Font.Size = 16
-    ws.Range("A1").Font.Bold = True
+    SectionBar ws.Range("A1:F1"), TEAM_NAME & "  -  VIRTUAL MEMORY AND PAGE TABLE"
+    ws.Range("A1").Font.Size = 14
     ws.Range("A2").Value = "Virtual: 16 pages x 32 B = 512 B  |  RAM: 8 frames x 32 B = 256 B  |  Replacement: FIFO (frames 0-6)"
 
     ' address translation
@@ -303,8 +314,7 @@ Public Sub VM_SetupSheet()
     ws.Range("A15").Value = "Next FIFO victim"
 
     ' page table
-    ws.Range("A16").Value = "PAGE TABLE"
-    ws.Range("A16").Font.Bold = True
+    SectionBar ws.Range("A16:F16"), "PAGE TABLE"
     HeaderCell ws.Range("A17"), "VPN"
     HeaderCell ws.Range("B17"), "Area"
     HeaderCell ws.Range("C17"), "P"
@@ -313,12 +323,10 @@ Public Sub VM_SetupSheet()
     HeaderCell ws.Range("F17"), "Ref"
 
     ' physical RAM and swap
-    ws.Range("H16").Value = "PHYSICAL RAM (8 frames x 32 bytes)"
-    ws.Range("H16").Font.Bold = True
+    SectionBar ws.Range("H16:AO16"), "PHYSICAL RAM (8 frames x 32 bytes)"
     HeaderCell ws.Range("H17"), "PFN"
     HeaderCell ws.Range("I17"), "Page"
-    ws.Range("H28").Value = "SWAP / DISK (16 pages x 32 bytes)"
-    ws.Range("H28").Font.Bold = True
+    SectionBar ws.Range("H28:AO28"), "SWAP / DISK (16 pages x 32 bytes)"
     HeaderCell ws.Range("H29"), "VPN"
     HeaderCell ws.Range("I29"), "Area"
     For i = 0 To 31
@@ -340,8 +348,10 @@ Public Sub VM_SetupSheet()
     ws.Range("H18:AO45").HorizontalAlignment = xlCenter
     ws.Range("C9:F9").HorizontalAlignment = xlLeft
     ws.Range("D5:F7").HorizontalAlignment = xlLeft
-    ws.Range("H16").HorizontalAlignment = xlLeft
-    ws.Range("H28").HorizontalAlignment = xlLeft
+    ws.Range("A5:A15").Font.Bold = True
+    ws.Range("B5:F9,B12:F15,A18:F33,H18:AO25,H30:AO45").Font.Name = "Consolas"   ' values and bytes
+    ws.Range("A4:B9,D4:F5,A11:B15,A17:F33,H17:AO25,H29:AO45").Borders.LineStyle = xlContinuous
+    ws.Range("A4:B9,D4:F5,A11:B15,A17:F33,H17:AO25,H29:AO45").Borders.Color = RGB(200, 208, 222)
 
     DrawVmDiagram ws
     MemChanged = True

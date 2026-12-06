@@ -451,19 +451,25 @@ End Function
 '  The programs are NOT inside the VBA code: they are written in the cells.
 '==============================================================================
 
-' A header with white text on dark grey. In a range of several cells the text
-' is written once and centered across the range.
-Private Sub AsmHeader(ByVal c As Range, ByVal txt As String)
+' Same style as the CPU and Cache sheets (modCore, modCache):
+'   title and section bars = navy RGB(31, 42, 74), column headers = blue RGB(47, 111, 181)
+' In a range of several cells the text is written once and centered across the range.
+Private Sub AsmBar(ByVal c As Range, ByVal txt As String, ByVal color As Long)
     c.Value = ""
     c.Cells(1, 1).Value = txt
     c.Font.Bold = True
     c.Font.Color = RGB(255, 255, 255)
-    c.Interior.Color = RGB(64, 64, 64)
+    c.Interior.Color = color
     If c.Cells.Count > 1 Then
         c.HorizontalAlignment = xlCenterAcrossSelection
     Else
         c.HorizontalAlignment = xlCenter
     End If
+End Sub
+
+' Blue column header
+Private Sub AsmHeader(ByVal c As Range, ByVal txt As String)
+    AsmBar c, txt, RGB(47, 111, 181)
 End Sub
 
 Private Sub AsmButton(ByVal ws As Worksheet, ByVal nm As String, ByVal where As Range, _
@@ -478,7 +484,7 @@ Private Sub AsmButton(ByVal ws As Worksheet, ByVal nm As String, ByVal where As 
     shp.OnAction = macro
     shp.TextFrame.Characters.Text = txt
     shp.TextFrame.Characters.Font.Bold = True
-    shp.TextFrame.Characters.Font.Size = 9
+    shp.TextFrame.Characters.Font.Size = 10
     shp.TextFrame.Characters.Font.Color = RGB(255, 255, 255)
     shp.TextFrame.HorizontalAlignment = xlHAlignCenter
     shp.TextFrame.VerticalAlignment = xlVAlignCenter
@@ -499,16 +505,15 @@ Public Sub Asm_SetupSheet()
     Set ws = GetSheet(SH_PROGRAMS)
     ' Only the layout is created. Columns K:M (the catalog) are never cleared.
     ws.Range("A1:I110").Clear
-    ws.Range("A1:I110").Font.Name = "Consolas"
+    ws.Range("A1:I110").Font.Name = "Calibri"
     ws.Range("A1:I110").Font.Size = 10
 
-    ws.Range("A1").Value = TEAM_NAME & " - Program directory"
-    ws.Range("A1").Font.Size = 16
-    ws.Range("A1").Font.Bold = True
+    AsmBar ws.Range("A1:H1"), TEAM_NAME & "  -  PROGRAM DIRECTORY", RGB(31, 42, 74)
+    ws.Range("A1").Font.Size = 14
     ws.Range("A2").Value = "Catalog (disk) -> OPEN -> editor -> ASSEMBLE -> LOAD PROGRAM -> virtual memory"
 
     ' catalog list: programs 1-4 in columns A:B, programs 5-8 in columns C:D
-    AsmHeader ws.Range("A4:E4"), "CATALOG"
+    AsmBar ws.Range("A4:E4"), "CATALOG (programs saved on disk)", RGB(31, 42, 74)
     For k = 1 To NUM_PROGRAMS
         ws.Cells(CatalogRow(k), CatalogCol(k)).Value = k
         ws.Cells(CatalogRow(k), CatalogCol(k)).HorizontalAlignment = xlCenter
@@ -525,7 +530,7 @@ Public Sub Asm_SetupSheet()
     ws.Range(SEL_CELL).Value = 1
     ws.Range(SEL_CELL).HorizontalAlignment = xlCenter
     ws.Range(SEL_CELL).Font.Bold = True
-    ws.Range(SEL_CELL).Interior.Color = RGB(255, 242, 204)
+    ws.Range(SEL_CELL).Interior.Color = RGB(255, 255, 204)   ' input cell, like Run delay on CPU
     AsmButton ws, "Open", ws.Range("G5:H5"), "OPEN", "BtnOpen", RGB(47, 117, 181)
     AsmButton ws, "New", ws.Range("G6:H6"), "NEW", "BtnNew", RGB(112, 48, 160)
     AsmButton ws, "Save", ws.Range("G7:H7"), "SAVE", "BtnSave", RGB(84, 130, 53)
@@ -552,11 +557,15 @@ Public Sub Asm_SetupSheet()
     ws.Range("B11:B110").NumberFormat = "@"
     ws.Range("C11:D110").NumberFormat = "@"
     ws.Range("C11:C110").HorizontalAlignment = xlCenter
+    ws.Range("B11:D110").Font.Name = "Consolas"            ' code and bytes
+    ws.Range("A4:E8,G4:H4,A9:E9,A10:E110").Borders.LineStyle = xlContinuous
+    ws.Range("A4:E8,G4:H4,A9:E9,A10:E110").Borders.Color = RGB(200, 208, 222)
 
     ' catalog columns (only the headers; the programs stay as they are)
     For k = 1 To NUM_PROGRAMS
         AsmHeader ws.Cells(CAT_ROW - 1, 10 + k), "PROGRAM " & k
         ws.Range(ws.Cells(CAT_ROW, 10 + k), ws.Cells(CAT_ROW + MAX_LINES - 1, 10 + k)).NumberFormat = "@"
+        ws.Range(ws.Cells(CAT_ROW, 10 + k), ws.Cells(CAT_ROW + MAX_LINES - 1, 10 + k)).Font.Name = "Consolas"
     Next k
 
     ws.Columns("A").ColumnWidth = 6
@@ -564,7 +573,9 @@ Public Sub Asm_SetupSheet()
     ws.Columns("C").ColumnWidth = 9
     ws.Columns("D").ColumnWidth = 12
     ws.Columns("E").ColumnWidth = 40
-    ws.Columns("F:I").ColumnWidth = 9
+    ws.Columns("F").ColumnWidth = 3
+    ws.Columns("G:H").ColumnWidth = 11
+    ws.Columns("I").ColumnWidth = 3
     ws.Columns("J").ColumnWidth = 2
     ws.Columns("K:R").ColumnWidth = 34
 
