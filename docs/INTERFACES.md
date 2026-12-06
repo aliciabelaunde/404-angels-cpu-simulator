@@ -127,6 +127,12 @@ only helper counters (queue length, LCD cursor) may be VBA variables.
 | `Asm_SetupSheet()` | Sheet `Programs` (catalog + editor) |
 | `BtnAssemble` | Checks syntax, shows errors |
 | `BtnLoadProgram` | Assembles and calls `VM_Reset`, `VM_LoadImage`, `Cache_Reset`, `IO_Reset`, `Bus_Reset`, `Core_Reset` |
+| `BtnOpen` | CRUD read: copies the program written in H4 to the editor |
+| `BtnNew` | CRUD create: new program in the first empty slot of the catalog |
+| `BtnSave` | CRUD update: copies the editor to the program in H4 and saves the file |
+| `BtnDelete` | CRUD delete: empties the program in H4 after a Yes/No confirmation |
+| `BtnOpenProgram1..3` | Opens catalog program 1, 2 or 3 (kept for older buttons) |
+| `Asm_AssembleLines(lines)` | Assembles an array of source lines (used by the tests) |
 
 ---
 

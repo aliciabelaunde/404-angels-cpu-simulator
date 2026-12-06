@@ -13,7 +13,7 @@ The 4 programs marked with ★ are the ones for the presentation. They show thei
 4. For E12 and E13: go to sheet **IO**, type the text in **B5** and press **SEND** before RUN.
 5. In sheet **CPU**, use **STEP INSTR**, or **RUN** with a *Run delay* of 100 to 300 ms so every pulse is drawn. With *Run delay* = 0 RUN is fast but only repaints every 25 pulses.
 
-The 3 catalog programs (`programs/01`, `02`, `03`) are still loaded with OPEN 1, 2 and 3.
+The 3 catalog programs (`programs/01`, `02`, `03`) are opened by writing 1, 2 or 3 in cell H4 and pressing OPEN.
 
 ## List of examples
 
