@@ -152,12 +152,15 @@ End Sub
 '  Colors: yellow = read now (IN) or written now (OUT), green = just typed,
 '          red = queue full
 '==============================================================================
+' Section bar, same style as the CPU and Cache sheets (modCore, modCache):
+' white bold text on navy RGB(31, 42, 74), written once and centered across the range
 Private Sub IoHeader(ByVal c As Range, ByVal txt As String)
-    c.Value = txt
+    c.Value = ""
+    c.Cells(1, 1).Value = txt
     c.Font.Bold = True
     c.Font.Color = RGB(255, 255, 255)
-    c.Interior.Color = RGB(64, 64, 64)
-    c.HorizontalAlignment = xlCenter
+    c.Interior.Color = RGB(31, 42, 74)
+    c.HorizontalAlignment = xlCenterAcrossSelection
 End Sub
 
 Private Function CharText(ByVal v As Long) As String
@@ -172,14 +175,13 @@ Public Sub IO_SetupSheet()
     Dim ws As Worksheet, i As Long, shp As Shape
     Set ws = GetSheet(SH_IO)
     ws.Cells.Clear
-    ws.Cells.Font.Name = "Consolas"
+    ws.Cells.Font.Name = "Calibri"
     ws.Cells.Font.Size = 10
     ws.Columns("A").ColumnWidth = 16
     ws.Columns("B:I").ColumnWidth = 8
 
-    ws.Range("A1").Value = TEAM_NAME & " - Keyboard and LCD 8x1"
-    ws.Range("A1").Font.Size = 16
-    ws.Range("A1").Font.Bold = True
+    IoHeader ws.Range("A1:I1"), TEAM_NAME & "  -  KEYBOARD AND LCD 8x1"
+    ws.Range("A1").Font.Size = 14
     ws.Range("A2").Value = "Memory-mapped I/O in RAM frame 7: keyboard queue E0h-E7h, LCD buffer E8h-EFh"
 
     ' keyboard input
@@ -202,6 +204,7 @@ Public Sub IO_SetupSheet()
     shp.OnAction = "BtnKeyboardSend"
     shp.TextFrame.Characters.Text = "SEND"
     shp.TextFrame.Characters.Font.Bold = True
+    shp.TextFrame.Characters.Font.Size = 10
     shp.TextFrame.Characters.Font.Color = RGB(255, 255, 255)
     shp.TextFrame.HorizontalAlignment = xlHAlignCenter
     shp.TextFrame.VerticalAlignment = xlVAlignCenter
@@ -247,6 +250,14 @@ Public Sub IO_SetupSheet()
     ws.Range("B21:I22").NumberFormat = "@"
     ws.Range("B14:B17").HorizontalAlignment = xlLeft
     ws.Range("B25:C25").HorizontalAlignment = xlCenter
+
+    ' style of the CPU sheet: bold labels, blue address row, Consolas for values, soft borders
+    ws.Range("A5,A9:A12,A14:A17,A20:A23,A25,A27").Font.Bold = True
+    ws.Range("B9:I9,B20:I20").Interior.Color = RGB(47, 111, 181)
+    ws.Range("B9:I9,B20:I20").Font.Color = RGB(255, 255, 255)
+    ws.Range("B9:I23,B25:C25").Font.Name = "Consolas"
+    ws.Range("A9:I12,A14:D17,A20:I23,A25:C25").Borders.LineStyle = xlContinuous
+    ws.Range("A9:I12,A14:D17,A20:I23,A25:C25").Borders.Color = RGB(200, 208, 222)
 
     IO_Paint
 End Sub
