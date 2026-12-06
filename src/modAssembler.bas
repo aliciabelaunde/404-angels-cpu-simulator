@@ -18,10 +18,11 @@ Attribute VB_Name = "modAssembler"
 Option Explicit
 
 Private Const MAX_LINES As Long = 100
-Private Const ED_ROW As Long = 11       ' first editor row
+Private Const ED_ROW As Long = 15       ' first editor row
 Private Const CAT_ROW As Long = 6       ' first catalog row
 Private Const NUM_PROGRAMS As Long = 8  ' catalog slots: columns K (1) to R (8)
 Private Const SEL_CELL As String = "H4" ' cell where the user writes the program number
+Private Const RESULT_CELL As String = "B13" ' message line (green = OK, red = problem)
 
 ' --- Program image (result of the last assembly) -------------------------------
 Private Image(0 To 511) As Long         ' bytes of the 512-byte virtual space
@@ -442,11 +443,11 @@ End Function
 
 '==============================================================================
 '  5. SHEET "Programs"
-'     A4:E8     catalog list: programs 1-4 in A:B, programs 5-8 in C:D
+'     A4:E12    catalog list: A number, B name (line 1), C description (line 2)
 '     G4:H8     program number (H4) and the CRUD buttons OPEN, NEW, SAVE, DELETE
-'     A9:B9     result of the last assembly
-'     A11:E110  editor: A line, B source code, C address, D bytes, E status
-'     K5:R105   catalog programs on "disk" (one line per cell, first line = name)
+'     A13:E13   result of the last action
+'     A15:E114  editor: A line, B source code, C address, D bytes, E status
+'     K5:R105   catalog programs on "disk" (one line per cell, line 1 = name, line 2 = description)
 '
 '  The programs are NOT inside the VBA code: they are written in the cells.
 '==============================================================================
@@ -504,20 +505,20 @@ Public Sub Asm_SetupSheet()
     Dim ws As Worksheet, k As Long
     Set ws = GetSheet(SH_PROGRAMS)
     ' Only the layout is created. Columns K:M (the catalog) are never cleared.
-    ws.Range("A1:I110").Clear
-    ws.Range("A1:I110").Font.Name = "Calibri"
-    ws.Range("A1:I110").Font.Size = 10
+    ws.Range("A1:I114").Clear
+    ws.Range("A1:I114").Font.Name = "Calibri"
+    ws.Range("A1:I114").Font.Size = 10
 
     AsmBar ws.Range("A1:H1"), TEAM_NAME & "  -  PROGRAM DIRECTORY", RGB(31, 42, 74)
     ws.Range("A1").Font.Size = 14
     ws.Range("A2").Value = "Catalog (disk) -> OPEN -> editor -> ASSEMBLE -> LOAD PROGRAM -> virtual memory"
 
-    ' catalog list: programs 1-4 in columns A:B, programs 5-8 in columns C:D
+    ' catalog list: one row per program (number, name and description)
     AsmBar ws.Range("A4:E4"), "CATALOG (programs saved on disk)", RGB(31, 42, 74)
     For k = 1 To NUM_PROGRAMS
-        ws.Cells(CatalogRow(k), CatalogCol(k)).Value = k
-        ws.Cells(CatalogRow(k), CatalogCol(k)).HorizontalAlignment = xlCenter
-        ws.Cells(CatalogRow(k), CatalogCol(k)).Font.Bold = True
+        ws.Cells(CatalogRow(k), 1).Value = k
+        ws.Cells(CatalogRow(k), 1).HorizontalAlignment = xlCenter
+        ws.Cells(CatalogRow(k), 1).Font.Bold = True
     Next k
 
     ' CRUD panel: the user writes the program number in H4 and presses a button
@@ -537,29 +538,29 @@ Public Sub Asm_SetupSheet()
     AsmButton ws, "Delete", ws.Range("G8:H8"), "DELETE", "BtnDelete", RGB(192, 0, 0)
 
     ' result line and main buttons
-    ws.Range("A9").Value = "Result"
-    ws.Range("A9").Font.Bold = True
-    AsmButton ws, "Assemble", ws.Range("G11:H12"), "ASSEMBLE", "BtnAssemble", RGB(191, 143, 0)
-    AsmButton ws, "Load", ws.Range("G14:H15"), "LOAD PROGRAM", "BtnLoadProgram", RGB(84, 130, 53)
+    ws.Range("A13").Value = "Result"
+    ws.Range("A13").Font.Bold = True
+    AsmButton ws, "Assemble", ws.Range("G15:H16"), "ASSEMBLE", "BtnAssemble", RGB(191, 143, 0)
+    AsmButton ws, "Load", ws.Range("G18:H19"), "LOAD PROGRAM", "BtnLoadProgram", RGB(84, 130, 53)
 
     ' editor
-    AsmHeader ws.Range("A10"), "Line"
-    AsmHeader ws.Range("B10"), "Source code (edit here)"
-    AsmHeader ws.Range("C10"), "Address"
-    AsmHeader ws.Range("D10"), "Bytes"
-    AsmHeader ws.Range("E10"), "Status"
+    AsmHeader ws.Range("A14"), "Line"
+    AsmHeader ws.Range("B14"), "Source code (edit here)"
+    AsmHeader ws.Range("C14"), "Address"
+    AsmHeader ws.Range("D14"), "Bytes"
+    AsmHeader ws.Range("E14"), "Status"
     For k = 1 To MAX_LINES
         ws.Cells(ED_ROW + k - 1, 1).Value = k
     Next k
-    ws.Range("A11:A110").HorizontalAlignment = xlCenter
-    ws.Range("A11:A110").Font.Color = RGB(128, 128, 128)
-    ws.Range("B11:B110").Interior.Color = RGB(255, 255, 240)
-    ws.Range("B11:B110").NumberFormat = "@"
-    ws.Range("C11:D110").NumberFormat = "@"
-    ws.Range("C11:C110").HorizontalAlignment = xlCenter
-    ws.Range("B11:D110").Font.Name = "Consolas"            ' code and bytes
-    ws.Range("A4:E8,G4:H4,A9:E9,A10:E110").Borders.LineStyle = xlContinuous
-    ws.Range("A4:E8,G4:H4,A9:E9,A10:E110").Borders.Color = RGB(200, 208, 222)
+    ws.Range("A15:A114").HorizontalAlignment = xlCenter
+    ws.Range("A15:A114").Font.Color = RGB(128, 128, 128)
+    ws.Range("B15:B114").Interior.Color = RGB(255, 255, 240)
+    ws.Range("B15:B114").NumberFormat = "@"
+    ws.Range("C15:D114").NumberFormat = "@"
+    ws.Range("C15:C114").HorizontalAlignment = xlCenter
+    ws.Range("B15:D114").Font.Name = "Consolas"            ' code and bytes
+    ws.Range("A4:E12,G4:H4,A13:E13,A14:E114").Borders.LineStyle = xlContinuous
+    ws.Range("A4:E12,G4:H4,A13:E13,A14:E114").Borders.Color = RGB(200, 208, 222)
 
     ' catalog columns (only the headers; the programs stay as they are)
     For k = 1 To NUM_PROGRAMS
@@ -568,37 +569,42 @@ Public Sub Asm_SetupSheet()
         ws.Range(ws.Cells(CAT_ROW, 10 + k), ws.Cells(CAT_ROW + MAX_LINES - 1, 10 + k)).Font.Name = "Consolas"
     Next k
 
-    ws.Columns("A").ColumnWidth = 6
-    ws.Columns("B").ColumnWidth = 34
+    ws.Columns("A").ColumnWidth = 8
+    ws.Columns("B").ColumnWidth = 60
     ws.Columns("C").ColumnWidth = 9
     ws.Columns("D").ColumnWidth = 12
     ws.Columns("E").ColumnWidth = 40
     ws.Columns("F").ColumnWidth = 3
-    ws.Columns("G:H").ColumnWidth = 11
+    ws.Columns("G").ColumnWidth = 14
+    ws.Columns("H").ColumnWidth = 11
     ws.Columns("I").ColumnWidth = 3
     ws.Columns("J").ColumnWidth = 2
-    ws.Columns("K:R").ColumnWidth = 34
+    ws.Columns("K:R").ColumnWidth = 60                 ' same as the editor (column B)
 
     ShowCatalog ws
 End Sub
 
-' Row and column of program k in the catalog list (1-4 left, 5-8 right)
+' Row of program k in the catalog list (program 1 in row 5 ... program 8 in row 12)
 Private Function CatalogRow(ByVal k As Long) As Long
-    CatalogRow = 5 + ((k - 1) Mod 4)
+    CatalogRow = 4 + k
 End Function
 
-Private Function CatalogCol(ByVal k As Long) As Long
-    If k <= 4 Then
-        CatalogCol = 1
+' The description of a program is its second line, without the ';'
+Private Function ProgramDescription(ByVal ws As Worksheet, ByVal k As Long) As String
+    Dim s As String
+    s = Trim(CStr(ws.Cells(CAT_ROW + 1, 10 + k).Value))
+    If Left(s, 1) = ";" Then
+        ProgramDescription = Trim(Mid(s, 2))
     Else
-        CatalogCol = 3
+        ProgramDescription = ""
     End If
 End Function
 
 Private Sub ShowCatalog(ByVal ws As Worksheet)
     Dim k As Long
     For k = 1 To NUM_PROGRAMS
-        ws.Cells(CatalogRow(k), CatalogCol(k) + 1).Value = ProgramName(ws, k)
+        ws.Cells(CatalogRow(k), 2).Value = ProgramName(ws, k)
+        ws.Cells(CatalogRow(k), 3).Value = ProgramDescription(ws, k)
     Next k
 End Sub
 
@@ -613,11 +619,11 @@ End Function
 
 ' Shows a message in the result line: green = OK, red = problem
 Private Sub ShowResult(ByVal ws As Worksheet, ByVal txt As String, ByVal ok As Boolean)
-    ws.Range("B9").Value = txt
+    ws.Range(RESULT_CELL).Value = txt
     If ok Then
-        ws.Range("B9").Interior.Color = RGB(198, 239, 206)
+        ws.Range(RESULT_CELL).Interior.Color = RGB(198, 239, 206)
     Else
-        ws.Range("B9").Interior.Color = RGB(255, 199, 206)
+        ws.Range(RESULT_CELL).Interior.Color = RGB(255, 199, 206)
     End If
 End Sub
 
@@ -641,15 +647,15 @@ Private Sub OpenProgram(ByVal k As Long)
     Dim ws As Worksheet, i As Long
     Set ws = GetSheet(SH_PROGRAMS)
     ws.Range(SEL_CELL).Value = k            ' SAVE will write back to this program
-    ws.Range("B11:E110").ClearContents      ' empty the editor first
+    ws.Range("B15:E114").ClearContents      ' empty the editor first
     For i = 1 To MAX_LINES
         If CStr(ws.Cells(CAT_ROW + i - 1, 10 + k).Value) <> "" Then
             ws.Cells(ED_ROW + i - 1, 2).Value = ws.Cells(CAT_ROW + i - 1, 10 + k).Value
         End If
     Next i
-    ws.Range("B11:E110").Interior.Color = RGB(255, 255, 240)
-    ws.Range("B9").Value = "Program " & k & " opened in the editor: " & ProgramName(ws, k)
-    ws.Range("B9").Interior.Color = RGB(221, 235, 247)
+    ws.Range("B15:E114").Interior.Color = RGB(255, 255, 240)
+    ws.Range(RESULT_CELL).Value = "Program " & k & " opened in the editor: " & ProgramName(ws, k)
+    ws.Range(RESULT_CELL).Interior.Color = RGB(221, 235, 247)
     ShowCatalog ws
 End Sub
 
@@ -694,6 +700,7 @@ Public Sub BtnNew()
         Exit Sub
     End If
     ws.Cells(CAT_ROW, 10 + slot).Value = "; New program " & slot
+    ws.Cells(CAT_ROW + 1, 10 + slot).Value = "; Description: what it shows and which sheet to watch"
     OpenProgram slot
     ShowResult ws, "Program " & slot & " created. Write it in the editor, keep its name in line 1 and press SAVE.", True
 End Sub
@@ -768,11 +775,11 @@ Private Function AssembleEditor() As Long
     Next i
 
     If errors = 0 Then
-        ws.Range("B9").Value = "OK: " & ImageLength & " bytes (000h-" & Hex3(ImageLength - 1) & "h), no errors."
-        ws.Range("B9").Interior.Color = RGB(198, 239, 206)
+        ws.Range(RESULT_CELL).Value = "OK: " & ImageLength & " bytes (000h-" & Hex3(ImageLength - 1) & "h), no errors."
+        ws.Range(RESULT_CELL).Interior.Color = RGB(198, 239, 206)
     Else
-        ws.Range("B9").Value = errors & " error(s). Fix the red lines and press ASSEMBLE again."
-        ws.Range("B9").Interior.Color = RGB(255, 199, 206)
+        ws.Range(RESULT_CELL).Value = errors & " error(s). Fix the red lines and press ASSEMBLE again."
+        ws.Range(RESULT_CELL).Interior.Color = RGB(255, 199, 206)
     End If
     AssembleEditor = errors
 End Function
@@ -789,7 +796,7 @@ Public Sub BtnLoadProgram()
     Set ws = GetSheet(SH_PROGRAMS)
     If AssembleEditor() > 0 Then Exit Sub
     If ImageLength = 0 Then
-        ws.Range("B9").Value = "The editor is empty: open a program first."
+        ws.Range(RESULT_CELL).Value = "The editor is empty: open a program first."
         Exit Sub
     End If
 
@@ -812,6 +819,6 @@ Public Sub BtnLoadProgram()
     VM_Paint
     IO_Paint
 
-    ws.Range("B9").Value = "Loaded " & ImageLength & " bytes into virtual memory (swap). Go to sheet CPU and press STEP or RUN."
-    ws.Range("B9").Interior.Color = RGB(198, 239, 206)
+    ws.Range(RESULT_CELL).Value = "Loaded " & ImageLength & " bytes into virtual memory (swap). Go to sheet CPU and press STEP or RUN."
+    ws.Range(RESULT_CELL).Interior.Color = RGB(198, 239, 206)
 End Sub

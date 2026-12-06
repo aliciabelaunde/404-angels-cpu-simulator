@@ -143,7 +143,7 @@ End Sub
 
 '==============================================================================
 '  4. SHEET "IO"
-'     A4:I6    keyboard: type in B5 and press SEND
+'     A3:I6    keyboard: type in B5 and press SEND (row 4 is a small gap)
 '     A8:I17   keyboard queue E0h-E7h with HEAD / TAIL / COUNT
 '     A19:I23  LCD 8x1 E8h-EFh with cursor
 '     A25:C25  bus signals En_KBD and Ld_LCD (read from modBus)
@@ -185,9 +185,11 @@ Public Sub IO_SetupSheet()
     ws.Range("A2").Value = "Memory-mapped I/O in RAM frame 7: keyboard queue E0h-E7h, LCD buffer E8h-EFh"
 
     ' keyboard input
-    IoHeader ws.Range("A4:I4"), "KEYBOARD"
+    IoHeader ws.Range("A3:I3"), "KEYBOARD"
+    ws.Rows(4).RowHeight = 6                ' small gap between the bar and the input
     ws.Range("A5").Value = "Type text:"
     ws.Range("B5:D5").Interior.Color = RGB(255, 242, 204)
+    ws.Rows(5).VerticalAlignment = xlCenter
     ws.Range("B5").NumberFormat = "@"
     ws.Range("A6").Value = "Write in B5 and press SEND. Each char goes to the queue (max 8)."
     ws.Range("A6").Font.Size = 8
@@ -197,7 +199,8 @@ Public Sub IO_SetupSheet()
     For i = ws.Shapes.Count To 1 Step -1
         If Left(ws.Shapes(i).Name, 5) = "btnIO" Then ws.Shapes(i).Delete
     Next i
-    Set shp = ws.Shapes.AddShape(5, ws.Range("F5").Left, ws.Range("F5").Top - 2, ws.Range("F5:G5").Width, ws.Range("F5").Height + 4)
+    ws.Rows(5).RowHeight = 22                ' room for the button inside row 5, under the KEYBOARD bar
+    Set shp = ws.Shapes.AddShape(5, ws.Range("F5").Left + 2, ws.Range("F5").Top + 2, ws.Range("F5:G5").Width - 4, ws.Range("F5").Height - 4)
     shp.Name = "btnIOSend"
     shp.Fill.ForeColor.RGB = RGB(84, 130, 53)
     shp.Line.Visible = msoFalse
@@ -245,7 +248,7 @@ Public Sub IO_SetupSheet()
     ws.Range("C25").Value = "Ld_LCD"
     ws.Range("A27").Value = "Last event"
 
-    ws.Range("B9:I23").HorizontalAlignment = xlCenter
+    ws.Range("B9:I17,B20:I23").HorizontalAlignment = xlCenter   ' not row 19: the LCD bar stays centered
     ws.Range("B10:I11").NumberFormat = "@"
     ws.Range("B21:I22").NumberFormat = "@"
     ws.Range("B14:B17").HorizontalAlignment = xlLeft

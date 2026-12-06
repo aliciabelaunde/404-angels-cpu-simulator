@@ -1,4 +1,5 @@
-; E06. LOAD and STORE with a direct address
+; 4. Load and store
+; Buses: LOAD lights READ, STORE lights WRITE on sheet CPU
 ; Input : A = 25 at 100h, B = 17 at 101h
 ; Output: SUM = 42 = 2Ah at 102h
 ; Watch : sheet Memory (page 8 is loaded with a page fault)

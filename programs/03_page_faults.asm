@@ -1,4 +1,5 @@
-; 3. Scattered accesses: page faults, FIFO and cache misses
+; 3. Page faults and swap
+; Virtual memory: page faults, FIFO and write back on sheet Memory
 ; Visits the first byte of the 7 data pages (8 to 14), one page apart.
 ; Code page 0 + 7 data pages = 8 pages, but only 7 frames are free,
 ; so FIFO must replace pages and write back the dirty ones.
