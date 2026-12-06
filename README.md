@@ -50,7 +50,7 @@ flowchart TB
     REG --- BI
 
     subgraph EXT["Buses externos (modBus)"]
-        BC[["Bus de control<br/>READ · WRITE · IO · CLOCK"]]
+        BC[["Bus de control<br/>READ · WRITE · IO · CLOCK · RESET"]]
         BD[["Bus de direcciones (9 bits)"]]
         BDA[["Bus de datos (8 bits)"]]
     end
@@ -155,7 +155,7 @@ flowchart LR
 | **Interno** | 8/9 bits | PC, IR, MAR, MDR, AX, BX, CX, DX, TMP, ALU | Un registro con `En_` = 1 |
 | **Externo de datos** | 8 bits, bidireccional | MDR ↔ caché/memoria, teclado, LCD | MEM (lectura), MDR (escritura), KBD (`IN`), registro (`OUT`) |
 | **De direcciones** | 9 bits | MAR → memoria | MAR |
-| **De control** | 4 líneas | UC → memoria y E/S | READ, WRITE, IO, CLOCK |
+| **De control** | 5 líneas | UC → memoria y E/S | READ, WRITE, IO, CLOCK, RESET |
 
 ### Buffers tri-estado
 
@@ -193,7 +193,7 @@ El simulador **verifica esta regla en cada pulso** y la muestra en la fila *Bus 
 ### Visualización (hoja CPU)
 
 - **Tabla de buses:** para cada componente muestra `EN = 1` (verde), `LD = 1` (azul) o `Z` (High-Z, gris), el valor que viaja por cada bus y los 24 bits de la micro-palabra.
-- **Diagrama animado:** cajas para los registros, la memoria, el teclado y el LCD; cables que se iluminan en naranja cuando llevan un dato; triángulos de tri-estado en verde (Enable) o gris (High-Z); y luces READ, WRITE, IO y CLOCK del bus de control.
+- **Diagrama animado:** cajas para los registros, la memoria, el teclado y el LCD; cables que se iluminan en naranja cuando llevan un dato; triángulos de tri-estado en verde (Enable) o gris (High-Z); y luces READ, WRITE, IO, CLOCK y RESET del bus de control. La luz RESET se enciende durante el pulso en que se presiona el botón RESET.
 
 
 ## 4. Jerarquía de caché L1I / L1D / L2
