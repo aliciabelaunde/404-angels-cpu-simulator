@@ -995,12 +995,16 @@ Public Sub BtnPause()
 End Sub
 
 Public Sub BtnReset()
-    ' RESET: registers, flags and PC to 0. Memory is kept.
+    ' RESET (clean restart): registers, flags, PC, caches and keyboard/LCD go
+    ' back to their initial state. The loaded program stays in memory, so it
+    ' can be run again. The RESET line of the control bus is on for this pulse.
     If Running Then
         Paused = True
         Exit Sub
     End If
-    Bus_Reset
+    Cache_Reset
+    IO_Reset
     Core_Reset
+    Bus_ResetPulse
     PaintAll
 End Sub
