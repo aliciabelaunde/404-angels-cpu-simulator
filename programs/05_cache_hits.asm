@@ -1,4 +1,5 @@
-; E18. Cache: hits on the same line vs misses on different lines
+; 5. Cache hits
+; Cache: 1 miss and 7 hits on one line, then misses, sheet Cache
 ; Input : 8 reads of 100h-107h (one 8-byte line), then 4 reads 8 bytes apart
 ; Output: the first part has 1 L1D miss and 7 hits;
 ;         the second part misses on every read (different lines)

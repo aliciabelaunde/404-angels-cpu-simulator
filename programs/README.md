@@ -1,25 +1,30 @@
 # Program catalog
 
-These are the 3 programs of the catalog (sheet **Programs**, columns K, L and M).
+These are the 6 programs of the catalog (sheet **Programs**, columns K to P). There is one per topic.
 The programs are not inside the VBA code: they live in the cells of the sheet,
 and these files keep a copy in the repository.
 
-| # | File | What it shows |
-|---|---|---|
-| 1 | `01_loops_factorial.asm` | Nested loops with AX, BX, CX and DX: `5! = 120 = 78h` stored at `101h` |
-| 2 | `02_keyboard_echo.asm` | `IN` / `OUT`: every char typed in sheet IO is shown on the LCD 8x1 |
-| 3 | `03_page_faults.asm` | Scattered accesses to pages 8-14: page faults, FIFO, write back and cache misses. `SUM = 23h` at `1DFh` |
+Line 1 of each file is the name and line 2 is a short description. The catalog list
+in the sheet shows both, so you can see what a program does before opening it.
 
-The [`examples`](examples/) folder has 18 short programs, one per instruction type (registers, ALU, memory, jumps, keyboard, LCD, virtual memory, swap and cache). Each one says its input and expected output. See [examples/README.md](examples/README.md).
+| # | File | What it shows | Watch |
+|---|---|---|---|
+| 1 | `01_loops_factorial.asm` | Nested loops, the ALU and the flags ZF and CF: `5! = 120 = 78h` at `101h` | CPU |
+| 2 | `02_keyboard_echo.asm` | `IN` / `OUT`: every char typed in sheet IO is shown on the LCD 8x1 | IO |
+| 3 | `03_page_faults.asm` | Page faults, FIFO, write back and swap: `SUM = 23h` at `1DFh` | Memory |
+| 4 | `04_load_store.asm` | `LOAD` / `STORE` with a direct address: READ and WRITE on the control bus. `2Ah` at `102h` | CPU |
+| 5 | `05_cache_hits.asm` | 8 reads on one line (1 miss, 7 hits), then 4 reads on different lines (misses) | Cache |
+| 6 | `06_flags.asm` | `ADD` and `SUB` setting CF (carry and borrow), SF and ZF | CPU |
 
 ## Put a program in the catalog
 
-1. Open the `.asm` file in VS Code, select everything (Ctrl+A) and copy it (Ctrl+C).
-2. In Excel, sheet **Programs**, click cell **K6** (program 1), **L6** (program 2) or **M6** (program 3) and paste (Ctrl+V). Each line goes to its own cell.
+1. Sheet **Programs**: press **NEW**. A new program opens in the editor.
+2. Open the `.asm` file in VS Code, copy everything (Ctrl+A, Ctrl+C), click cell **B15** (line 1 of the editor) and paste (Ctrl+V). Each line goes to its own cell.
+3. Press **SAVE**.
 
 ## Run a program
 
-1. Sheet **Programs**: press **OPEN 1**, **OPEN 2** or **OPEN 3**. The program is copied to the editor (column B), where it can be changed.
+1. Sheet **Programs**: write the program number in **H4** and press **OPEN**. The program is copied to the editor (column B), where it can be changed.
 2. Press **ASSEMBLE**. Each line shows its address and bytes; lines with errors turn red.
 3. Press **LOAD PROGRAM**. The program goes to virtual memory (swap) and the whole computer is reset.
 4. Sheet **CPU**: press **STEP** or **RUN**.

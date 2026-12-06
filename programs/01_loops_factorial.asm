@@ -1,4 +1,5 @@
-; 1. Loops: factorial with AX, BX, CX, DX
+; 1. Factorial (loops)
+; ALU and flags: watch AX, CX, ZF and CF on sheet CPU
 ; RES = N! using nested loops (multiplication by repeated addition)
 ;   CX = outer counter (n, n-1, ... 2)
 ;   AX = result     BX = copy of the result     DX = inner counter

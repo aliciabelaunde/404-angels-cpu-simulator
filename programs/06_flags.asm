@@ -1,4 +1,5 @@
-; E02. ADD and SUB with the carry flag (CF) and zero flag (ZF)
+; 6. Flags
+; Flags: ADD and SUB turn on CF, SF and ZF on sheet CPU
 ; Input : AX = 0F0h, BX = 20h
 ; Output: 0F0h + 20h = 110h -> AX = 10h with CF = 1 (carry)
 ;         10h - 20h -> AX = 0F0h with CF = 1 (borrow) and SF = 1
