@@ -432,15 +432,19 @@ flowchart LR
  
 ## 8. Directorio de programas
  
-Los programas **no están dentro del código VBA**: se escriben en las **celdas de la hoja Programs**. El catálogo tiene **8 lugares** (columnas **K a R**) y la carpeta [`programs/`](programs/) guarda una copia de cada uno.
+Los programas **no están dentro del código VBA**: se escriben en las **celdas de la hoja Programs**. El catálogo tiene **8 lugares** (columnas **K a R**) y la carpeta [`programs/`](programs/) guarda una copia de cada uno. Hay **un programa por tema**, así cada parte del computador tiene un programa que la muestra. La **línea 1** de cada programa es su nombre y la **línea 2** es una descripción corta, que el catálogo muestra al lado del nombre.
  
-| # | Programa | Qué demuestra | Resultado |
-|---|---|---|---|
-| 1 | [`01_loops_factorial.asm`](programs/01_loops_factorial.asm) | Bucles anidados con AX, BX, CX y DX | `5! = 120 = 78h` en `101h` |
-| 2 | [`02_keyboard_echo.asm`](programs/02_keyboard_echo.asm) | `IN` / `OUT`: lo escrito en el teclado aparece en la LCD | 8 caracteres en la LCD |
-| 3 | [`03_page_faults.asm`](programs/03_page_faults.asm) | Accesos dispersos a las páginas 8–14: Page Faults, FIFO, write back y fallos de caché | `SUM = 23h` en `1DFh` |
+| # | Programa | Qué demuestra | Hoja | Resultado |
+|---|---|---|---|---|
+| 1 | [`01_loops_factorial.asm`](programs/01_loops_factorial.asm) | Bucles anidados, la ALU y las banderas ZF y CF | CPU | `5! = 120 = 78h` en `101h` |
+| 2 | [`02_keyboard_echo.asm`](programs/02_keyboard_echo.asm) | `IN` / `OUT`: lo escrito en el teclado aparece en la LCD | IO | 8 caracteres en la LCD |
+| 3 | [`03_page_faults.asm`](programs/03_page_faults.asm) | Page Faults, reemplazo FIFO, write back y swap | Memory | `SUM = 23h` en `1DFh` |
+| 4 | [`04_load_store.asm`](programs/04_load_store.asm) | `LOAD` / `STORE` con dirección directa: READ y WRITE en el bus de control | CPU | `2Ah` en `102h` |
+| 5 | [`05_cache_hits.asm`](programs/05_cache_hits.asm) | Lecturas en la misma línea (hits) y en líneas distintas (misses) | Cache | L1D: 7 hits y 5 misses |
+| 6 | [`06_flags.asm`](programs/06_flags.asm) | `ADD` y `SUB` activando CF (acarreo y préstamo), SF y ZF | CPU | `AX = 0`, ZF = 1 |
+
+Los lugares 7 y 8 quedan vacíos, así **NEW** siempre tiene dónde crear.
  
-Además, la carpeta [`programs/examples`](programs/examples/) tiene 18 ejemplos cortos, uno por tipo de instrucción, cada uno con su entrada y su salida esperada. Su [README](programs/examples/README.md) explica cómo correrlos.
  
 **Ensamblador de dos pasadas:** acepta etiquetas (`BUCLE:`), comentarios (`;`), números decimales o hexadecimales (`0Ch`, `1E0h`) y las directivas `ORG` y `DB`. Las líneas con error se marcan en rojo con su descripción.
  
@@ -515,7 +519,9 @@ Todos los botones usan el número de programa escrito en la celda **H4**.
 | **SAVE** | Editar | Guarda el editor en el programa de H4 y guarda el archivo, así el cambio queda después de cerrar Excel |
 | **DELETE** | Borrar | Pide confirmación (**Sí / No**) y vacía ese lugar del catálogo |
  
-La **línea 1** del programa es su nombre, por ejemplo `; Mi programa`. Después de guardarlo, **ASSEMBLE** → **LOAD PROGRAM** → **RUN** lo ejecuta.
+La **línea 1** del programa es su nombre, por ejemplo `; Mi programa`, y la **línea 2** su descripción. Después de guardarlo, **ASSEMBLE** → **LOAD PROGRAM** → **RUN** lo ejecuta.
+
+La lista del catálogo (A5:C12) muestra el número, el nombre y la descripción de cada programa, o `(empty)` si el lugar está libre.
  
 ### Para desarrolladores: armar la planilla desde `src/`
 1. Excel → *Centro de confianza → Configuración de macros* → marcar **Confiar en el acceso al modelo de objetos de proyectos de VBA**.
@@ -594,8 +600,7 @@ Tablero en GitHub Projects con las columnas **Backlog → Ready → In progress 
 ├── 404 Angels - CPU Simulator.xlsm   # planilla final (solo en releases)
 ├── README.md                         # documentación en español
 ├── README_EN.md                      # documentación en inglés
-├── programs/                         # los 3 programas del catálogo (.asm)
-│   └── examples/                     # 18 ejemplos, uno por tipo de instrucción
+├── programs/                         # los 6 programas del catálogo (.asm), uno por tema
 ├── src/                              # módulos VBA (.bas), uno por subsistema
 │   ├── modCore.bas  modBus.bas  modCache.bas
 │   ├── modVirtualMemory.bas  modIO.bas  modAssembler.bas
