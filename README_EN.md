@@ -340,13 +340,26 @@ Encoding example: `21h` = `0010 00 01`, which is operation 2 (ADD), destination 
 
 ## 8. Program directory
 
-The programs are not written inside the VBA code. They live in the cells of the Programs sheet, in columns K, L and M, and the [`programs/`](programs/) folder keeps a copy of each one.
+The programs are not written inside the VBA code. They live in the cells of the Programs sheet, in columns K to R (8 slots, one column per program), and the [`programs/`](programs/) folder keeps a copy of the first three.
 
 | # | Program | What it shows | Result |
 |---|---|---|---|
 | 1 | [`01_loops_factorial.asm`](programs/01_loops_factorial.asm) | Nested loops with AX, BX, CX and DX | `5! = 120 = 78h` at `101h` |
 | 2 | [`02_keyboard_echo.asm`](programs/02_keyboard_echo.asm) | `IN` / `OUT`: whatever is typed on the keyboard appears on the LCD | 8 characters on the LCD |
 | 3 | [`03_page_faults.asm`](programs/03_page_faults.asm) | Scattered accesses to pages 8–14: page faults, FIFO, write back and cache misses | `SUM = 23h` at `1DFh` |
+
+### CRUD editor
+
+Write the program number (1 to 8) in cell H4 and press a button:
+
+| Button | CRUD | What it does |
+|---|---|---|
+| **OPEN** | Read | Copies the program to the editor (column B) |
+| **NEW** | Create | Creates a program in the first empty slot, named `; New program k`, and opens it |
+| **SAVE** | Update | Copies the editor to the program in H4 and saves the file, so it is kept after closing Excel. Line 1 is the name |
+| **DELETE** | Delete | Asks for confirmation and empties the slot |
+
+The catalog list (A5:D8) shows the name of each program, or `(empty)`. A message in the Result row turns green when the action worked and red when it did not (for example, a number outside 1 to 8 or a full catalog).
 
 The [`programs/examples`](programs/examples/) folder also has 18 short examples, one per instruction type, each with its input and expected output. Its [README](programs/examples/README.md) explains how to run them.
 
@@ -376,7 +389,7 @@ LABEL:  MNEMONIC operand1, operand2   ; comment
 | **RESET** | Sets the registers, flags and PC to 0. Memory is kept |
 
 ### Running a program
-1. On the Programs sheet, press OPEN 1, OPEN 2 or OPEN 3. The program is copied to the editor (column B), where you can change it or write a new one.
+1. On the Programs sheet, write the program number in H4 and press OPEN. The program is copied to the editor (column B), where you can change it. Press NEW to write a new one and SAVE to keep it.
 2. Press ASSEMBLE to check the syntax and see the address and bytes of each line. Then press LOAD PROGRAM to load it into virtual memory.
 3. On the CPU sheet, use STEP, STEP INSTR or RUN.
 4. Watch the other sheets while it runs: CPU (registers, phases, control word and bus diagram), Cache (L1I, L1D and L2 hits and misses), Memory (page table and page faults), IO (keyboard and LCD) and Log (history of every micro-operation).
