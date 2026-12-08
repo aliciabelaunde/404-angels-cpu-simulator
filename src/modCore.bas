@@ -48,6 +48,7 @@ Private Paused As Boolean
 Private Running As Boolean
 Private FaultText As String      ' error that stopped the CPU (red alert); "" = no error
 Private PcWrapped As Boolean     ' the PC passed 1FFh without finding a HLT
+Private Const LOG_HDR As Long = 3  ' header row of sheet Log; pulse n is written in row LOG_HDR + n
 
 ' --- Description of the last micro-step ---------------------------------------
 Private Active As String         ' e.g. "|PC|MAR|"
@@ -879,30 +880,59 @@ End Sub
 Private Sub SetupLogSheet()
     Dim wl As Worksheet
     Set wl = GetSheet(SH_LOG)
-    wl.Range("A1:F1").Value = Array("Pulse", "Instruction", "Phase", "Micro-operation", "Detail", "Control word")
-    wl.Range("A1:F1").Font.Bold = True
+    ' Same style as the other sheets: navy title bar, blue headers, Calibri
+    wl.Cells.UnMerge
+    wl.Cells.Clear
+    wl.Cells.Font.Name = "Calibri"
+    wl.Cells.Font.Size = 10
+
+    With wl.Range("A1:F1")
+        .Merge
+        .Value = TEAM_NAME & "  -  MICRO-OPERATION LOG"
+        .Font.Bold = True
+        .Font.Size = 14
+        .Font.Color = RGB(255, 255, 255)
+        .Interior.Color = RGB(31, 42, 74)
+        .HorizontalAlignment = xlCenter
+        .VerticalAlignment = xlCenter
+    End With
+    wl.Rows(1).RowHeight = 26
+
+    wl.Range("A2").Value = "One row per clock pulse: the full history. The CPU sheet shows only the last 20 lines."
+    wl.Range("A2").Font.Italic = True
+    wl.Range("A2").Font.Color = RGB(91, 107, 130)
+
+    With wl.Range("A" & LOG_HDR & ":F" & LOG_HDR)
+        .Value = Array("Pulse", "Instruction", "Phase", "Micro-operation", "Detail", "Control word")
+        .Font.Bold = True
+        .Font.Color = RGB(255, 255, 255)
+        .Interior.Color = RGB(47, 111, 181)
+        .HorizontalAlignment = xlCenter
+    End With
+
+    wl.Columns("A").ColumnWidth = 8
+    wl.Columns("B").ColumnWidth = 12
+    wl.Columns("C").ColumnWidth = 11
     wl.Columns("D").ColumnWidth = 40
     wl.Columns("E").ColumnWidth = 50
-    wl.Columns("F").ColumnWidth = 30
+    wl.Columns("F").ColumnWidth = 60
+    wl.Range("A" & (LOG_HDR + 1) & ":C30003").HorizontalAlignment = xlCenter
+    wl.Range("D" & (LOG_HDR + 1) & ":F30003").Font.Name = "Consolas"
 End Sub
 
 Private Sub ClearLog()
     Dim ws As Worksheet
     Set ws = Sh
     ws.Range("A" & LOG_ROW1 & ":A" & LOG_ROWN).Value = ""
-    GetSheet(SH_LOG).Range("A2:F30000").ClearContents
+    GetSheet(SH_LOG).Range("A" & (LOG_HDR + 1) & ":F30003").ClearContents
 End Sub
 
 Private Sub WriteLog()
     Dim ws As Worksheet, wl As Worksheet, txt As String, r As Long, v As Variant, n As Long
     Set ws = Sh
     Set wl = GetSheet(SH_LOG)
-    wl.Cells(Pulses + 1, 1).Value = Pulses
-    wl.Cells(Pulses + 1, 2).Value = InstrCount
-    wl.Cells(Pulses + 1, 3).Value = LastPhase
-    wl.Cells(Pulses + 1, 4).Value = RtlText
-    wl.Cells(Pulses + 1, 5).Value = DetailText
-    wl.Cells(Pulses + 1, 6).Value = CtrlWord
+    wl.Range(wl.Cells(LOG_HDR + Pulses, 1), wl.Cells(LOG_HDR + Pulses, 6)).Value = _
+        Array(Pulses, InstrCount, LastPhase, RtlText, DetailText, CtrlWord)
     txt = "[" & Format$(Pulses, "0000") & "] " & LastPhase & ": " & RtlText & " | " & DetailText
     n = LOG_ROWN - LOG_ROW1 + 1
     v = ws.Range("A" & LOG_ROW1 & ":A" & LOG_ROWN).Value
