@@ -68,6 +68,7 @@ After every micro-step, `modCore` calls `Bus_Paint`, `Cache_Paint`, `VM_Paint`, 
 | Function | Description |
 |---|---|
 | `Bus_Reset()` | All buffers to High-Z |
+| `Bus_ResetPulse()` | Bus_Reset + turns on the RESET line of the control bus for one pulse (used by BtnReset) |
 | `Bus_ControlWord(signals As String)` | Sets the active control word, e.g. `"En_PC Ld_MAR"` |
 | `Bus_MemRead(vaddr As Long, isInstr As Boolean) As Long` | CPU memory read |
 | `Bus_MemWrite(vaddr As Long, value As Long)` | CPU memory write |
@@ -127,6 +128,12 @@ only helper counters (queue length, LCD cursor) may be VBA variables.
 | `Asm_SetupSheet()` | Sheet `Programs` (catalog + editor) |
 | `BtnAssemble` | Checks syntax, shows errors |
 | `BtnLoadProgram` | Assembles and calls `VM_Reset`, `VM_LoadImage`, `Cache_Reset`, `IO_Reset`, `Bus_Reset`, `Core_Reset` |
+| `BtnOpen` | CRUD read: copies the program written in H4 to the editor |
+| `BtnNew` | CRUD create: new program in the first empty slot of the catalog |
+| `BtnSave` | CRUD update: copies the editor to the program in H4 and saves the file |
+| `BtnDelete` | CRUD delete: empties the program in H4 after a Yes/No confirmation |
+| `BtnOpenProgram1..3` | Opens catalog program 1, 2 or 3 (kept for older buttons) |
+| `Asm_AssembleLines(lines)` | Assembles an array of source lines (used by the tests) |
 
 ---
 

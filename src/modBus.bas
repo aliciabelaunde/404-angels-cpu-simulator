@@ -13,7 +13,7 @@ Attribute VB_Name = "modBus"
 '    External bus : CPU <-> memory / cache / I/O
 '                   - address bus (9 bits, driven by MAR)
 '                   - data bus    (8 bits, bidirectional through MDR)
-'                   - control bus (READ, WRITE, IO, CLOCK)
+'                   - control bus (READ, WRITE, IO, CLOCK, RESET)
 '
 '  Panel on sheet CPU: table in columns F:N (rows 3-27) and a live
 '  diagram drawn with shapes starting at column P.
@@ -66,6 +66,13 @@ Public Sub Bus_Reset()
     ControlWord = ""
     AddressBus = 0
     DataBus = -1
+End Sub
+
+' RESET line of the control bus: it is the only signal of this pulse, so the
+' RESET light (table and diagram) turns on until the next clock pulse.
+Public Sub Bus_ResetPulse()
+    Bus_Reset
+    ControlWord = "RESET"
 End Sub
 
 Public Sub Bus_ControlWord(ByVal signals As String)
@@ -258,7 +265,7 @@ Public Sub Bus_SetupSheet()
     ' Address and control bus
     SectionLabel ws.Range("F15"), "ADDRESS BUS"
     SectionLabel ws.Range("F16"), "CONTROL BUS"
-    ws.Range("G16:J16").Value = Array("READ", "WRITE", "IO", "CLOCK")
+    ws.Range("G16:K16").Value = Array("READ", "WRITE", "IO", "CLOCK", "RESET")
 
     ' Control word
     With ws.Range("F18:N18")
@@ -409,6 +416,7 @@ Public Sub Bus_Paint()
     LightCell ws.Cells(16, C0 + 1), Has("Mem_W") Or Has("IO_W")
     LightCell ws.Cells(16, C0 + 2), Has("IO_R") Or Has("IO_W")
     LightCell ws.Cells(16, C0 + 3), ControlWord <> ""
+    LightCell ws.Cells(16, C0 + 4), Has("RESET")
 
     ' --- control word bits ---
     sigs = Split(SIGNAL_LIST, " ")
@@ -602,9 +610,9 @@ Private Sub DrawDiagram()
     ' control bus with lamps
     Set shp = DgShape(ws, "bus_ctl", 1, 8, 306, 604, 6, "")
     DgLabel ws, "ctl", 8, 294, 200, "CONTROL BUS"
-    comps = Split("READ WRITE IO CLOCK", " ")
-    For i = 0 To 3
-        Set shp = DgShape(ws, "lamp_" & comps(i), 9, 40 + i * 90, 318, 70, 22, comps(i))
+    comps = Split("READ WRITE IO CLOCK RESET", " ")
+    For i = 0 To 4
+        Set shp = DgShape(ws, "lamp_" & comps(i), 9, 40 + i * 72, 318, 62, 22, comps(i))
         shp.Line.Visible = msoTrue
         shp.Line.ForeColor.RGB = RGB(150, 156, 166)
     Next i
@@ -753,6 +761,7 @@ Private Sub PaintDiagram(ByVal inDrv As String, ByVal inLd As String, ByVal exDr
     DgFill ws, "lamp_WRITE", IIf(Has("Mem_W") Or Has("IO_W"), ColBusOn(), RGB(255, 255, 255))
     DgFill ws, "lamp_IO", IIf(Has("IO_R") Or Has("IO_W"), ColBusOn(), RGB(255, 255, 255))
     DgFill ws, "lamp_CLOCK", IIf(ControlWord <> "", ColBusOn(), RGB(255, 255, 255))
+    DgFill ws, "lamp_RESET", IIf(Has("RESET"), ColBusOn(), RGB(255, 255, 255))
     DgFill ws, "bus_ctl", IIf(ControlWord <> "", ColBusOn(), ColBusOff())
     On Error GoTo 0
 End Sub

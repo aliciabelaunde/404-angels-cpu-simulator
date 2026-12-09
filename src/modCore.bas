@@ -46,6 +46,9 @@ Private JumpTaken As Boolean
 Private InstrAddr As Long        ' address where the current instruction starts
 Private Paused As Boolean
 Private Running As Boolean
+Private FaultText As String      ' error that stopped the CPU (red alert); "" = no error
+Private PcWrapped As Boolean     ' the PC passed 1FFh without finding a HLT
+Private Const LOG_HDR As Long = 3  ' header row of sheet Log; pulse n is written in row LOG_HDR + n
 
 ' --- Description of the last micro-step ---------------------------------------
 Private Active As String         ' e.g. "|PC|MAR|"
@@ -83,6 +86,22 @@ End Function
 Private Function A9(ByVal v As Long) As Long
     A9 = ((v Mod 512) + 512) Mod 512
 End Function
+
+' PC + 1. Remembers if the PC passed the end of the virtual space (1FFh),
+' so the next FETCH stops the CPU with an "out of range" alert.
+Private Function NextPC(ByVal v As Long) As Long
+    If v + 1 > &H1FF Then PcWrapped = True
+    NextPC = A9(v + 1)
+End Function
+
+' Stops the CPU with a red alert (invalid opcode or address out of range)
+Private Sub Fault(ByVal msg As String, ByVal detail As String)
+    Halted = True
+    FaultText = msg
+    Signals ""                       ' no signal is active: every buffer in High-Z
+    RtlText = "ERROR: " & msg
+    DetailText = detail
+End Sub
 
 Private Function HX(ByVal v As Long) As String
     HX = Hex2(v) & "h"
@@ -372,6 +391,10 @@ Private Sub UFetch()
     Dim d As TInstr
     Select Case Micro
         Case 0
+            If PcWrapped Then
+                Fault "PC out of range: passed 1FFh without HLT", "last instruction at " & HA(InstrAddr)
+                Exit Sub
+            End If
             InstrCount = InstrCount + 1
             InstrAddr = PC
             OPV = -1: OpLo = 0: OpHi = 0
@@ -381,7 +404,7 @@ Private Sub UFetch()
         Case 2
             Signals "En_MDR Ld_IR PC_Inc"
             IR = MDR
-            PC = A9(PC + 1)
+            PC = NextPC(PC)
             d = Decode(IR)
             Act "MDR,IR,PC"
             RtlText = "IR" & Arrow() & "MDR ; PC" & Arrow() & "PC+1"
@@ -396,9 +419,7 @@ Private Sub UDecode(ByRef d As TInstr)
         Signals "UC_Decode"
         Act "IR,UC"
         If Not d.Valid Then
-            Halted = True
-            RtlText = "UC: invalid opcode, CPU halted"
-            DetailText = "IR=" & HX(IR) & " at " & HA(InstrAddr)
+            Fault "invalid opcode " & HX(IR), "unknown instruction at " & HA(InstrAddr) & ": CPU halted"
             Exit Sub
         End If
         RtlText = "UC decodes " & HX(IR) & " = " & InstrText(d, -1)
@@ -426,7 +447,7 @@ Private Sub UDecode(ByRef d As TInstr)
             Else
                 OPV = OpLo + 256 * OpHi
             End If
-            PC = A9(PC + 1)
+            PC = NextPC(PC)
             Act "MDR,IR,PC"
             RtlText = "IR(op" & (k + 1) & ")" & Arrow() & "MDR ; PC" & Arrow() & "PC+1"
             DetailText = "IR=" & IRText() & " -> " & InstrText(d, OPV) & ", PC=" & HA(PC)
@@ -610,6 +631,7 @@ Public Sub Core_Reset()
     Phase = "FETCH": Micro = 0: LastPhase = ""
     InstrCount = 0: Pulses = 0: JumpTaken = False: InstrAddr = 0
     Halted = False: Paused = False
+    FaultText = "": PcWrapped = False
     Active = "|": AluText = "": CtrlWord = ""
     RtlText = "CPU reset": DetailText = "PC=000h"
     ClearLog
@@ -819,6 +841,13 @@ Public Sub Core_Paint()
     Next i
     ws.Range("A21").Value = RtlText
     ws.Range("A22").Value = DetailText
+    If FaultText <> "" Then
+        ws.Range("A21:D22").Interior.Color = RGB(255, 199, 206)     ' red alert
+        ws.Range("A21:D22").Font.Color = RGB(156, 0, 6)
+    Else
+        ws.Range("A21:D22").Interior.ColorIndex = xlNone
+        ws.Range("A21:D22").Font.ColorIndex = xlAutomatic
+    End If
     If Phase = "FETCH" And Micro > 0 Then
         ws.Range("B23").Value = "fetching instruction at " & HA(InstrAddr) & "..."
     ElseIf InstrCount > 0 Then
@@ -837,36 +866,73 @@ Public Sub Core_Paint()
 End Sub
 
 Private Sub SetStatus(ByVal s As String)
+    If s = "HALTED" And FaultText <> "" Then s = "ERROR"
     Sh.Range("D10").Value = s
+    If s = "ERROR" Then
+        Sh.Range("D10").Interior.Color = RGB(255, 199, 206)
+        Sh.Range("D10").Font.Color = RGB(156, 0, 6)
+    Else
+        Sh.Range("D10").Interior.ColorIndex = xlNone
+        Sh.Range("D10").Font.ColorIndex = xlAutomatic
+    End If
 End Sub
 
 Private Sub SetupLogSheet()
     Dim wl As Worksheet
     Set wl = GetSheet(SH_LOG)
-    wl.Range("A1:F1").Value = Array("Pulse", "Instruction", "Phase", "Micro-operation", "Detail", "Control word")
-    wl.Range("A1:F1").Font.Bold = True
+    ' Same style as the other sheets: navy title bar, blue headers, Calibri
+    wl.Cells.UnMerge
+    wl.Cells.Clear
+    wl.Cells.Font.Name = "Calibri"
+    wl.Cells.Font.Size = 10
+
+    With wl.Range("A1:F1")
+        .Merge
+        .Value = TEAM_NAME & "  -  MICRO-OPERATION LOG"
+        .Font.Bold = True
+        .Font.Size = 14
+        .Font.Color = RGB(255, 255, 255)
+        .Interior.Color = RGB(31, 42, 74)
+        .HorizontalAlignment = xlCenter
+        .VerticalAlignment = xlCenter
+    End With
+    wl.Rows(1).RowHeight = 26
+
+    wl.Range("A2").Value = "One row per clock pulse: the full history. The CPU sheet shows only the last 20 lines."
+    wl.Range("A2").Font.Italic = True
+    wl.Range("A2").Font.Color = RGB(91, 107, 130)
+
+    With wl.Range("A" & LOG_HDR & ":F" & LOG_HDR)
+        .Value = Array("Pulse", "Instruction", "Phase", "Micro-operation", "Detail", "Control word")
+        .Font.Bold = True
+        .Font.Color = RGB(255, 255, 255)
+        .Interior.Color = RGB(47, 111, 181)
+        .HorizontalAlignment = xlCenter
+    End With
+
+    wl.Columns("A").ColumnWidth = 8
+    wl.Columns("B").ColumnWidth = 12
+    wl.Columns("C").ColumnWidth = 11
     wl.Columns("D").ColumnWidth = 40
     wl.Columns("E").ColumnWidth = 50
-    wl.Columns("F").ColumnWidth = 30
+    wl.Columns("F").ColumnWidth = 60
+    wl.Range("A" & (LOG_HDR + 1) & ":C30003").HorizontalAlignment = xlCenter
+    wl.Range("D" & (LOG_HDR + 1) & ":F30003").Font.Name = "Consolas"
 End Sub
 
 Private Sub ClearLog()
     Dim ws As Worksheet
     Set ws = Sh
     ws.Range("A" & LOG_ROW1 & ":A" & LOG_ROWN).Value = ""
-    GetSheet(SH_LOG).Range("A2:F30000").ClearContents
+    GetSheet(SH_LOG).Range("A" & (LOG_HDR + 1) & ":F30003").ClearContents
 End Sub
 
 Private Sub WriteLog()
     Dim ws As Worksheet, wl As Worksheet, txt As String, r As Long, v As Variant, n As Long
     Set ws = Sh
     Set wl = GetSheet(SH_LOG)
-    wl.Cells(Pulses + 1, 1).Value = Pulses
-    wl.Cells(Pulses + 1, 2).Value = InstrCount
-    wl.Cells(Pulses + 1, 3).Value = LastPhase
-    wl.Cells(Pulses + 1, 4).Value = RtlText
-    wl.Cells(Pulses + 1, 5).Value = DetailText
-    wl.Cells(Pulses + 1, 6).Value = CtrlWord
+    wl.Range(wl.Cells(LOG_HDR + Pulses, 1), wl.Cells(LOG_HDR + Pulses, 6)).Value = _
+        Array(Pulses, InstrCount, LastPhase, RtlText, DetailText, CtrlWord)
     txt = "[" & Format$(Pulses, "0000") & "] " & LastPhase & ": " & RtlText & " | " & DetailText
     n = LOG_ROWN - LOG_ROW1 + 1
     v = ws.Range("A" & LOG_ROW1 & ":A" & LOG_ROWN).Value
@@ -910,7 +976,12 @@ End Sub
 '==============================================================================
 Private Function CheckHalted() As Boolean
     If Halted Then
-        MsgBox "The CPU is halted (HLT). Press RESET, or load a program in sheet Programs.", vbInformation, TEAM_NAME
+        If FaultText <> "" Then
+            MsgBox "The CPU stopped with an error: " & FaultText & "." & vbLf & _
+                   "Fix the program in sheet Programs and load it again, or press RESET.", vbExclamation, TEAM_NAME
+        Else
+            MsgBox "The CPU is halted (HLT). Press RESET, or load a program in sheet Programs.", vbInformation, TEAM_NAME
+        End If
         CheckHalted = True
     End If
 End Function
@@ -995,12 +1066,16 @@ Public Sub BtnPause()
 End Sub
 
 Public Sub BtnReset()
-    ' RESET: registers, flags and PC to 0. Memory is kept.
+    ' RESET (clean restart): registers, flags, PC, caches and keyboard/LCD go
+    ' back to their initial state. The loaded program stays in memory, so it
+    ' can be run again. The RESET line of the control bus is on for this pulse.
     If Running Then
         Paused = True
         Exit Sub
     End If
-    Bus_Reset
+    Cache_Reset
+    IO_Reset
     Core_Reset
+    Bus_ResetPulse
     PaintAll
 End Sub

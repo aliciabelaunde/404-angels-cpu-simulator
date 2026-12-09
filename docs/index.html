@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>404 Angels — Simulador de Arquitectura de Computadoras</title>
+<meta name="description" content="Simulador educativo de una CPU de 8 bits con buses tri-estado, caché L1/L2, memoria virtual, E/S y computación cuántica. UCB San Pablo Santa Cruz, SIS-131.">
+<link rel="icon" href="assets/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;700&family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --plum:#3b2a33; --plum2:#4a3540; --ink:#2b1f26; --muted:#6e5763;
+  --pink:#e58fa0; --rose:#a8425a; --blush:#f4d3d9; --paper:#fbf6f5; --paper2:#f4e8e9; --white:#fffdfd;
+  --line:#ead3d8; --green:#2f7d52;
+  --radius:16px; --max:1180px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:Inter,system-ui,sans-serif;color:var(--ink);background:var(--paper);line-height:1.6;font-size:17px}
+img{max-width:100%;display:block}
+a{color:var(--rose)}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.15;color:var(--ink)}
+h2{font-size:clamp(28px,4vw,42px);margin-bottom:12px}
+h3{font-size:21px;margin-bottom:6px}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 24px}
+.kicker{font-family:"Pixelify Sans",monospace;color:var(--rose);letter-spacing:2px;font-size:15px;text-transform:uppercase;margin-bottom:8px}
+.lead{color:var(--muted);font-size:18px;max-width:760px}
+section{padding:80px 0}
+.alt{background:var(--paper2)}
+
+/* membrete */
+.membrete{background:var(--plum);color:#f6e9ec;font-size:13.5px}
+.membrete .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 24px;padding-top:10px;padding-bottom:10px}
+.membrete b{color:#fff}
+.pixelbar{height:8px;background:repeating-linear-gradient(90deg,var(--pink) 0 24px,var(--blush) 24px 48px)}
+
+/* nav */
+nav{position:sticky;top:0;z-index:20;background:rgba(251,246,245,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:20px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:"Pixelify Sans",monospace;font-size:22px;color:var(--plum);font-weight:700;white-space:nowrap}
+.brand img{height:34px;width:auto}
+.links{display:flex;gap:18px;margin-left:auto}
+.links a{text-decoration:none;color:var(--ink);font-weight:500;font-size:15px}
+.links a:hover{color:var(--rose)}
+.lang{display:flex;border:2px solid var(--plum);border-radius:999px;overflow:hidden;flex-shrink:0}
+.lang button{border:0;background:transparent;font:700 14px Inter,sans-serif;padding:6px 12px;cursor:pointer;color:var(--plum)}
+.lang button.on{background:var(--plum);color:#fff}
+.menu{display:none;margin-left:4px;background:none;border:0;font-size:26px;cursor:pointer;color:var(--plum)}
+
+/* hero */
+.hero{padding:64px 0 72px;text-align:center}
+.hero img.logo{width:min(720px,100%);margin:0 auto 20px}
+.hero h1{font-size:clamp(32px,5vw,58px);max-width:900px;margin:0 auto 16px}
+.hero .lead{margin:0 auto 28px}
+.btns{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.btn{display:inline-flex;align-items:center;gap:8px;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:999px;border:2px solid var(--plum);color:var(--plum);background:transparent}
+.btn.primary{background:var(--plum);color:#fff}
+.btn:hover{transform:translateY(-1px)}
+.gift{margin:36px auto 0;max-width:760px;background:var(--white);border:1px solid var(--line);border-left:6px solid var(--pink);border-radius:12px;padding:18px 22px;text-align:left;color:var(--muted)}
+
+/* cards */
+.grid{display:grid;gap:20px;margin-top:32px}
+.g4{grid-template-columns:repeat(4,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g2{grid-template-columns:repeat(2,1fr)}
+.card{background:var(--white);border:1px solid var(--line);border-radius:var(--radius);padding:24px}
+.card .tag{font-family:"JetBrains Mono",monospace;font-size:13px;color:var(--rose);font-weight:700;margin-bottom:8px;display:block}
+.card p{color:var(--muted);font-size:15.5px}
+.steps{counter-reset:s;display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:28px}
+.step{background:var(--plum);color:#f6e9ec;border-radius:var(--radius);padding:22px;position:relative}
+.step::before{counter-increment:s;content:counter(s);font-family:"Pixelify Sans",monospace;font-size:34px;color:var(--pink);display:block;margin-bottom:6px}
+.step b{color:#fff}
+.shot{margin-top:28px;border-radius:var(--radius);border:1px solid var(--line);background:#fff;padding:8px}
+
+/* videos */
+.pairs{display:grid;gap:22px;margin-top:32px}
+.pair{background:var(--white);border:1px solid var(--line);border-radius:var(--radius);padding:22px}
+.pair-head{display:flex;align-items:baseline;gap:14px;margin-bottom:14px}
+.pair-num{font-family:"Pixelify Sans",monospace;font-size:28px;color:var(--rose);min-width:44px}
+.pair-videos{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.vid .label{font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.vid .title{font-weight:600;margin-top:8px;font-size:15.5px}
+.frame{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:var(--plum)}
+.frame iframe,.frame img{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:cover}
+.frame button{position:absolute;inset:0;border:0;background:transparent;cursor:pointer}
+.play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:68px;height:48px;border-radius:12px;background:rgba(168,66,90,.92);display:grid;place-items:center}
+.play::after{content:"";border-left:18px solid #fff;border-top:11px solid transparent;border-bottom:11px solid transparent;margin-left:4px}
+.soon{position:absolute;inset:0;display:grid;place-items:center;color:var(--blush);font-family:"Pixelify Sans",monospace;font-size:20px}
+.cc{display:inline-block;font:700 11px "JetBrains Mono",monospace;border:1.5px solid currentColor;border-radius:4px;padding:0 4px;margin-left:6px;color:var(--rose)}
+
+/* quantum */
+.qgrid{display:grid;grid-template-columns:1.1fr .9fr;gap:28px;margin-top:28px;align-items:start}
+.math{font-family:"JetBrains Mono",monospace;background:var(--plum);color:#fdf1f3;border-radius:12px;padding:18px 20px;font-size:16px;line-height:1.9;overflow-x:auto}
+.math .hl{color:var(--pink)}
+.bars{display:flex;align-items:flex-end;gap:18px;height:200px;padding:0 10px;border-bottom:2px solid var(--plum);margin-top:10px}
+.bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.bar span{width:100%;background:var(--rose);border-radius:8px 8px 0 0}
+.bar small{font-family:"JetBrains Mono",monospace;font-weight:700;margin-top:6px}
+.bar em{font-style:normal;font-size:13px;color:var(--muted);margin-bottom:4px}
+.bar-labels{display:flex;gap:18px;padding:0 10px}
+.bar-labels small{flex:1;text-align:center;font-family:"JetBrains Mono",monospace;font-weight:700}
+.list{list-style:none;display:grid;gap:10px;margin-top:14px}
+.list li{padding-left:22px;position:relative;color:var(--muted)}
+.list li::before{content:"";position:absolute;left:0;top:10px;width:10px;height:10px;background:var(--pink);border-radius:2px}
+
+/* team */
+.member{display:flex;gap:22px;align-items:flex-start}
+.avatar{width:150px;height:180px;border-radius:14px;flex-shrink:0;object-fit:cover;background:var(--plum)}
+.avatar-fb{width:150px;height:180px;border-radius:14px;flex-shrink:0;background:var(--plum);color:var(--pink);display:none;place-items:center;font:700 44px "Pixelify Sans",monospace}
+.role{display:inline-block;background:var(--blush);color:var(--plum);font-weight:600;font-size:13.5px;padding:3px 10px;border-radius:999px;margin:4px 6px 8px 0}
+.member p{color:var(--muted);font-size:15.5px}
+.catedra{margin-top:22px}
+
+/* resources */
+.res{display:flex;gap:16px;align-items:flex-start;text-decoration:none;color:inherit}
+.res:hover h3{color:var(--rose)}
+.ico{width:44px;height:44px;border-radius:12px;background:var(--plum);color:var(--pink);display:grid;place-items:center;font:700 18px "Pixelify Sans",monospace;flex-shrink:0}
+
+footer{background:var(--plum);color:#e8d6db;padding:40px 0;font-size:14.5px}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px}
+footer a{color:var(--blush)}
+
+@media (max-width:980px){
+  .g4{grid-template-columns:repeat(2,1fr)}
+  .steps{grid-template-columns:repeat(2,1fr)}
+  .qgrid{grid-template-columns:1fr}
+  .g3{grid-template-columns:1fr 1fr}
+}
+@media (max-width:760px){
+  body{font-size:16px}
+  section{padding:56px 0}
+  .links{display:none;position:absolute;top:64px;left:0;right:0;background:var(--paper);flex-direction:column;padding:16px 24px;border-bottom:1px solid var(--line)}
+  .links.open{display:flex}
+  .menu{display:block}
+  .lang{margin-left:auto}
+  .links a{padding:6px 0}
+  .g4,.g3,.g2,.steps{grid-template-columns:1fr}
+  .pair-videos{grid-template-columns:1fr}
+  .member{flex-direction:column}
+}
+</style>
+</head>
+<body>
+
+<!-- Membrete -->
+<div class="membrete">
+  <div class="wrap">
+    <span><b>Universidad Católica Boliviana "San Pablo"</b> · <span data-i18n="sede">Sede Santa Cruz · Ingeniería de Software</span></span>
+    <span><span data-i18n="materia">Arquitectura de Computadoras (SIS-131)</span> · <span data-i18n="docente">Docente</span>: <b>Ing. Paulo César Loayza Carrasco</b> · <span data-i18n="semestre">Semestre II-2026</span></span>
+  </div>
+</div>
+<div class="pixelbar"></div>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#inicio"><img src="assets/icon.png" alt="">404 Angels</a>
+    <div class="links">
+      <a href="#simulador" data-i18n="nav_sim">Simulador</a>
+      <a href="#videos" data-i18n="nav_vid">Videos</a>
+      <a href="#cuantica" data-i18n="nav_q">Cuántica</a>
+      <a href="#equipo" data-i18n="nav_team">Equipo</a>
+      <a href="#recursos" data-i18n="nav_res">Recursos</a>
+    </div>
+    <div class="lang" role="group" aria-label="Idioma / Language">
+      <button id="btn-es" class="on" onclick="setLang('es')">ES</button>
+      <button id="btn-en" onclick="setLang('en')">EN</button>
+    </div>
+    <button class="menu" aria-label="Menu" onclick="document.querySelector('.links').classList.toggle('open')">☰</button>
+  </div>
+</nav>
+
+<!-- Hero -->
+<header class="hero" id="inicio">
+  <div class="wrap">
+    <img class="logo" src="assets/logo-transparent.png" alt="404 Angels">
+    <h1 data-i18n="hero_t">Cómo funciona un computador, pulso a pulso</h1>
+    <p class="lead" data-i18n="hero_p">Un simulador abierto de una CPU de 8 bits en Excel: buses con buffers tri-estado, micro-palabra de control, caché L1/L2, memoria virtual con Page Fault, teclado y pantalla LCD. Y un paso más allá: computación cuántica con Qiskit.</p>
+    <div class="btns">
+      <a class="btn primary" href="https://github.com/aliciabelaunde/404-angels-cpu-simulator/raw/main/404%20Angels%20-%20CPU%20Simulator.xlsm" data-i18n="btn_dl">Descargar el simulador (.xlsm)</a>
+      <a class="btn" href="#videos" data-i18n="btn_vid">Ver las 16 cápsulas</a>
+      <a class="btn" href="https://github.com/aliciabelaunde/404-angels-cpu-simulator" data-i18n="btn_code">Código abierto en GitHub</a>
+    </div>
+    <div class="gift" data-i18n="gift">🎁 <b>Un regalo a la comunidad.</b> Todo es libre: el simulador, el código, la documentación en español e inglés y los videos. Úsalo para aprender o para enseñar.</div>
+  </div>
+</header>
+
+<!-- Simulador -->
+<section id="simulador" class="alt">
+  <div class="wrap">
+    <p class="kicker" data-i18n="sim_k">01 · El simulador</p>
+    <h2 data-i18n="sim_t">Todo lo que pasa dentro de la CPU, a la vista</h2>
+    <p class="lead" data-i18n="sim_p">Cada pulso de reloj ejecuta una micro-operación y las hojas muestran qué componente usa los buses, qué hay en la caché y qué páginas están en la RAM.</p>
+    <div class="grid g4">
+      <div class="card"><span class="tag">CPU · 8 bits</span><h3 data-i18n="f1_t">Registros y ciclo</h3><p data-i18n="f1_p">AX, BX, CX, DX, PC, IR, MAR, MDR y las banderas ZF, CF, SF. Fetch, Decode, Execute y Store paso a paso.</p></div>
+      <div class="card"><span class="tag">High-Z</span><h3 data-i18n="f2_t">Buses tri-estado</h3><p data-i18n="f2_p">Bus interno, de datos, de direcciones y de control. En cada pulso un solo emisor por bus; los demás en alta impedancia.</p></div>
+      <div class="card"><span class="tag">24 bits</span><h3 data-i18n="f3_t">Micro-palabra</h3><p data-i18n="f3_p">La "llave maestra": 24 señales Enable y Load que se encienden en cada pulso.</p></div>
+      <div class="card"><span class="tag">L1I · L1D · L2</span><h3 data-i18n="f4_t">Caché multinivel</h3><p data-i18n="f4_p">Hit en verde, Miss en rojo, LRU en L2 y la tasa de aciertos en tiempo real.</p></div>
+      <div class="card"><span class="tag">512 B → 256 B</span><h3 data-i18n="f5_t">Memoria virtual</h3><p data-i18n="f5_p">16 páginas sobre 8 marcos, tabla de marcos, Page Fault, FIFO y write back al disco.</p></div>
+      <div class="card"><span class="tag">E0h–EFh</span><h3 data-i18n="f6_t">Teclado y LCD 8x1</h3><p data-i18n="f6_p">E/S mapeada en memoria: cola circular de 8 bytes y una pantalla de 8 caracteres.</p></div>
+      <div class="card"><span class="tag">CRUD</span><h3 data-i18n="f7_t">Editor y ensamblador</h3><p data-i18n="f7_p">Crea, edita, guarda y borra programas en ensamblador, y ejecútalos al instante.</p></div>
+      <div class="card"><span class="tag">|Φ⁺⟩</span><h3 data-i18n="f8_t">Computación cuántica</h3><p data-i18n="f8_p">Un estado de Bell en Qiskit con 1024 mediciones en AerSimulator.</p></div>
+    </div>
+
+    <h3 style="margin-top:56px" data-i18n="man_t">Empieza en 4 pasos</h3>
+    <div class="steps">
+      <div class="step" data-i18n="s1"><b>Descarga</b> el archivo .xlsm y ábrelo en Excel con <b>Habilitar contenido</b>.</div>
+      <div class="step" data-i18n="s2">En la hoja <b>Programs</b> escribe un número en <b>H4</b> y presiona <b>OPEN</b>, o crea uno con <b>NEW</b>.</div>
+      <div class="step" data-i18n="s3">Presiona <b>ASSEMBLE</b> y luego <b>LOAD PROGRAM</b>.</div>
+      <div class="step" data-i18n="s4">En la hoja <b>CPU</b> usa <b>STEP</b> o <b>RUN</b> y mira las hojas Cache, Memory e IO.</div>
+    </div>
+    <img class="shot" src="assets/screens/cpu.png" alt="Hoja CPU del simulador" onerror="this.remove()">
+    <p style="margin-top:20px"><a href="https://github.com/aliciabelaunde/404-angels-cpu-simulator#9-manual-de-uso" data-i18n="man_link">Manual completo con capturas →</a></p>
+  </div>
+</section>
+
+<!-- Videos -->
+<section id="videos">
+  <div class="wrap">
+    <p class="kicker" data-i18n="vid_k">02 · Biblioteca de cápsulas</p>
+    <h2 data-i18n="vid_t">16 videos, 8 pares: teoría y práctica</h2>
+    <p class="lead" data-i18n="vid_p">Cada video dura como máximo 5 minutos y tiene subtítulos en español e inglés. Los subtítulos se muestran en el idioma que elijas arriba.</p>
+    <div class="pairs" id="pairs"></div>
+  </div>
+</section>
+
+<!-- Cuantica -->
+<section id="cuantica" class="alt">
+  <div class="wrap">
+    <p class="kicker" data-i18n="q_k">03 · Computación cuántica</p>
+    <h2 data-i18n="q_t">Del bit al qubit</h2>
+    <p class="lead" data-i18n="q_p">Nuestro simulador trabaja con bits que valen 0 o 1. Un qubit puede estar en una superposición de los dos, y dos qubits pueden quedar entrelazados.</p>
+    <div class="qgrid">
+      <div>
+        <div class="math">
+          |ψ⟩ = α|0⟩ + β|1⟩ &nbsp;&nbsp; |α|² + |β|² = 1<br>
+          H|0⟩ = (|0⟩ + |1⟩)/√2<br>
+          CNOT · (H ⊗ I)|00⟩ = <span class="hl">(|00⟩ + |11⟩)/√2 = |Φ⁺⟩</span>
+        </div>
+        <ul class="list">
+          <li data-i18n="q1">Hadamard pone el qubit 0 en superposición y CNOT lo entrelaza con el qubit 1.</li>
+          <li data-i18n="q2">Al medir, solo aparecen 00 y 11, cada uno cerca del 50 %. Nunca 01 ni 10.</li>
+          <li data-i18n="q3">El hardware real usa transmones superconductores a 10–15 mK, controlados por una CPU clásica que envía pulsos de microondas a la QPU.</li>
+        </ul>
+        <div class="btns" style="justify-content:flex-start;margin-top:22px">
+          <a class="btn primary" href="https://github.com/aliciabelaunde/404-angels-cpu-simulator/blob/main/quantum/bell_state.py" data-i18n="q_code">Ver el script en Qiskit</a>
+          <a class="btn" id="qdoc" href="https://github.com/aliciabelaunde/404-angels-cpu-simulator/blob/main/docs/QUANTUM.md" data-i18n="q_doc">Teoría y hardware</a>
+        </div>
+      </div>
+      <div class="card">
+        <h3 data-i18n="q_h">Resultado con 1024 shots</h3>
+        <div class="bars">
+          <div class="bar"><em>~512</em><span style="height:94%"></span></div>
+          <div class="bar"><em>0</em><span style="height:0"></span></div>
+          <div class="bar"><em>0</em><span style="height:0"></span></div>
+          <div class="bar"><em>~512</em><span style="height:92%"></span></div>
+        </div>
+        <div class="bar-labels"><small>00</small><small>01</small><small>10</small><small>11</small></div>
+        <p style="margin-top:12px" data-i18n="q_hp">P(00) ≈ 50 %, P(11) ≈ 50 %, P(01) = P(10) = 0 %. El histograma real que genera el script está en el repositorio.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Equipo -->
+<section id="equipo">
+  <div class="wrap">
+    <p class="kicker" data-i18n="team_k">04 · El equipo</p>
+    <h2>404 Angels</h2>
+    <div class="grid g2">
+      <div class="card member">
+        <img class="avatar" src="assets/team/alicia.jpg" alt="Maria Alicia Belaunde Villagomez" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'">
+        <div class="avatar-fb">AB</div>
+        <div>
+          <h3>Maria Alicia Belaunde Villagomez</h3>
+          <span class="role" data-i18n="ali_r1">CPU, buses y caché</span><span class="role" data-i18n="ali_r2">Integración y Gitflow</span>
+          <p data-i18n="ali_b">Estudiante de Ingeniería de Software en la UCB Santa Cruz. En 404 Angels programó la CPU y la unidad de control, los buses con buffers tri-estado, la micro-palabra de control y la jerarquía de caché L1I, L1D y L2. También coordinó el repositorio, las ramas y las versiones.</p>
+        </div>
+      </div>
+      <div class="card member">
+        <img class="avatar" src="assets/team/paola.jpg" alt="Paola Rosenda Quinteros Pérez" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'">
+        <div class="avatar-fb">PQ</div>
+        <div>
+          <h3>Paola Rosenda Quinteros Pérez</h3>
+          <span class="role" data-i18n="pao_r1">Memoria virtual y E/S</span><span class="role" data-i18n="pao_r2">Ensamblador y cuántica</span>
+          <p data-i18n="pao_b">Estudiante de Ingeniería de Software en la UCB Santa Cruz. En 404 Angels programó la memoria virtual con Page Fault y FIFO, el teclado y la pantalla LCD, el ensamblador con su editor CRUD y el módulo de computación cuántica en Qiskit.</p>
+        </div>
+      </div>
+    </div>
+    <div class="card catedra">
+      <h3 data-i18n="cat_t">La cátedra</h3>
+      <p data-i18n="cat_p">Arquitectura de Computadoras (SIS-131) · Docente: Ing. Paulo César Loayza Carrasco · Carrera de Ingeniería de Software · Universidad Católica Boliviana "San Pablo", Sede Santa Cruz · Semestre II-2026.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Recursos -->
+<section id="recursos" class="alt">
+  <div class="wrap">
+    <p class="kicker" data-i18n="res_k">05 · Recursos</p>
+    <h2 data-i18n="res_t">Todo el proyecto, abierto</h2>
+    <div class="grid g3">
+      <a class="card res" href="https://github.com/aliciabelaunde/404-angels-cpu-simulator/raw/main/404%20Angels%20-%20CPU%20Simulator.xlsm"><div class="ico">↓</div><div><h3 data-i18n="r1_t">Simulador (.xlsm)</h3><p data-i18n="r1_p">Descarga directa del archivo de Excel con macros.</p></div></a>
+      <a class="card res" href="https://github.com/aliciabelaunde/404-angels-cpu-simulator"><div class="ico">&lt;/&gt;</div><div><h3 data-i18n="r2_t">Repositorio</h3><p data-i18n="r2_p">Código VBA y Python, programas y versiones.</p></div></a>
+      <a class="card res" href="https://github.com/users/aliciabelaunde/projects/10"><div class="ico">▦</div><div><h3 data-i18n="r3_t">Tablero Kanban</h3><p data-i18n="r3_p">Todas las tareas del equipo y su avance.</p></div></a>
+      <a class="card res" id="readme" href="https://github.com/aliciabelaunde/404-angels-cpu-simulator/blob/main/README.md"><div class="ico">ES</div><div><h3 data-i18n="r4_t">Documentación técnica</h3><p data-i18n="r4_p">Arquitectura, micro-palabra, ISA, mapas de memoria y manual.</p></div></a>
+      <a class="card res" href="https://github.com/aliciabelaunde/404-angels-cpu-simulator/blob/main/docs/ISA.md"><div class="ico">ISA</div><div><h3 data-i18n="r5_t">Conjunto de instrucciones</h3><p data-i18n="r5_p">Opcodes en hexadecimal y codificación.</p></div></a>
+      <a class="card res" id="slides" href="https://github.com/aliciabelaunde/404-angels-cpu-simulator/releases/latest"><div class="ico">▶</div><div><h3 data-i18n="r6_t">Diapositivas</h3><p data-i18n="r6_p">Presentación de la defensa, en la última versión publicada.</p></div></a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 404 Angels · <span data-i18n="foot">Proyecto educativo de código abierto</span></span>
+    <span>UCB "San Pablo" Santa Cruz · SIS-131 · <a href="https://github.com/aliciabelaunde/404-angels-cpu-simulator">GitHub</a></span>
+  </div>
+</footer>
+
+<script>
+/* ---------------------------------------------------------------------------
+   VIDEOS: paste the YouTube id of each video (the part after "watch?v=").
+   Example: https://www.youtube.com/watch?v=abc123XYZ  ->  "abc123XYZ"
+   Empty id = the card shows "Próximamente / Coming soon".
+--------------------------------------------------------------------------- */
+const PAIRS = [
+  { es:"Von Neumann, registros y ciclo canónico", en:"Von Neumann, registers and instruction cycle",
+    theory:{ id:"SAezJPD1hts", es:"Modelo Von Neumann, registros y las 4 fases", en:"Von Neumann model, registers and the 4 phases" },
+    practice:{ id:"y5JR2KatAlY", es:"Una instrucción aritmética paso a paso", en:"An arithmetic instruction step by step" } },
+  { es:"Buses, buffers tri-estado y micro-palabra", en:"Buses, tri-state buffers and control word",
+    theory:{ id:"1iC271Srh1Y", es:"Buses, alta impedancia y micro-palabra", en:"Buses, high impedance and the control word" },
+    practice:{ id:"MotvRi8wBNg", es:"Transferencias por bus en el simulador", en:"Bus transfers in the simulator" } },
+  { es:"Jerarquía de caché L1I, L1D y L2", en:"Cache hierarchy L1I, L1D and L2",
+    theory:{ id:"1GLC3eFNzDA", es:"Localidad y cachés de 3 niveles", en:"Locality and 3-level caches" },
+    practice:{ id:"DP-HPSGH4Is", es:"Primer Miss, Hits y tasa de aciertos", en:"First miss, hits and hit rate" } },
+  { es:"Memoria física vs virtual y Page Fault", en:"Physical vs virtual memory and page faults",
+    theory:{ id:"FzHo6Y0PU4E", es:"Páginas, marcos, bits P y Dirty, y swap", en:"Pages, frames, P and Dirty bits, and swap" },
+    practice:{ id:"W9aeQurMUUw", es:"Provocando un Page Fault", en:"Causing a page fault" } },
+  { es:"Periféricos de E/S: teclado y LCD", en:"I/O peripherals: keyboard and LCD",
+    theory:{ id:"J2bHf_JODOI", es:"E/S mapeada en memoria, IN y OUT", en:"Memory-mapped I/O, IN and OUT" },
+    practice:{ id:"WT9aOZc6O2M", es:"Del teclado a la pantalla LCD 8x1", en:"From the keyboard to the 8x1 LCD" } },
+  { es:"Directorio de programas y editor CRUD", en:"Program directory and CRUD editor",
+    theory:{ id:"I5yyUF04T1A", es:"La ISA y el ensamblador", en:"The ISA and the assembler" },
+    practice:{ id:"3pEilfi0SI8", es:"Crear, editar, borrar y ejecutar", en:"Create, edit, delete and run" } },
+  { es:"Metodologías ágiles: Kanban y Gitflow", en:"Agile methods: Kanban and Gitflow",
+    theory:{ id:"gL0tenxJZJw", es:"Kanban y Gitflow en ingeniería", en:"Kanban and Gitflow in engineering" },
+    practice:{ id:"tsUHZa7bOLU", es:"Nuestro tablero, ramas y Pull Requests", en:"Our board, branches and pull requests" } },
+  { es:"Computación cuántica: teoría, hardware y Qiskit", en:"Quantum computing: theory, hardware and Qiskit",
+    theory:{ id:"VZFD9vHXi3M", es:"Qubits, compuertas y criogenia", en:"Qubits, gates and cryogenics" },
+    practice:{ id:"ijcIrsBlb1A", es:"Estado de Bell en Qiskit", en:"Bell state in Qiskit" } }
+];
+
+const T = {
+  es:{ theory:"Teoría", practice:"Práctica", soon:"Próximamente" },
+  en:{ theory:"Theory", practice:"Practice", soon:"Coming soon" }
+};
+
+const I18N_EN = {
+  sede:"Santa Cruz Campus · Software Engineering", materia:"Computer Architecture (SIS-131)", docente:"Professor", semestre:"Semester II-2026",
+  nav_sim:"Simulator", nav_vid:"Videos", nav_q:"Quantum", nav_team:"Team", nav_res:"Resources",
+  hero_t:"How a computer works, one clock pulse at a time",
+  hero_p:"An open simulator of an 8-bit CPU in Excel: buses with tri-state buffers, a control word, L1/L2 cache, virtual memory with page faults, a keyboard and an LCD screen. And one step further: quantum computing with Qiskit.",
+  btn_dl:"Download the simulator (.xlsm)", btn_vid:"Watch the 16 videos", btn_code:"Open source on GitHub",
+  gift:"🎁 <b>A gift to the community.</b> Everything is free: the simulator, the code, the documentation in Spanish and English and the videos. Use it to learn or to teach.",
+  sim_k:"01 · The simulator", sim_t:"Everything inside the CPU, in plain sight",
+  sim_p:"Each clock pulse runs one micro-operation, and the sheets show which component uses the buses, what is in the cache and which pages are in RAM.",
+  f1_t:"Registers and cycle", f1_p:"AX, BX, CX, DX, PC, IR, MAR, MDR and the ZF, CF, SF flags. Fetch, Decode, Execute and Store step by step.",
+  f2_t:"Tri-state buses", f2_p:"Internal, data, address and control buses. One driver per bus in every pulse; all the others in high impedance.",
+  f3_t:"Control word", f3_p:"The \"master key\": 24 Enable and Load signals that light up in every pulse.",
+  f4_t:"Multi-level cache", f4_p:"Hits in green, misses in red, LRU in L2 and the hit rate in real time.",
+  f5_t:"Virtual memory", f5_p:"16 pages over 8 frames, frame table, page faults, FIFO and write back to disk.",
+  f6_t:"Keyboard and 8x1 LCD", f6_p:"Memory-mapped I/O: an 8-byte circular queue and an 8-character screen.",
+  f7_t:"Editor and assembler", f7_p:"Create, edit, save and delete assembly programs, and run them right away.",
+  f8_t:"Quantum computing", f8_p:"A Bell state in Qiskit with 1024 shots on AerSimulator.",
+  man_t:"Start in 4 steps",
+  s1:"<b>Download</b> the .xlsm file and open it in Excel with <b>Enable Content</b>.",
+  s2:"In sheet <b>Programs</b> type a number in <b>H4</b> and press <b>OPEN</b>, or create one with <b>NEW</b>.",
+  s3:"Press <b>ASSEMBLE</b> and then <b>LOAD PROGRAM</b>.",
+  s4:"In sheet <b>CPU</b> use <b>STEP</b> or <b>RUN</b> and watch the Cache, Memory and IO sheets.",
+  man_link:"Full manual with screenshots →",
+  vid_k:"02 · Video library", vid_t:"16 videos, 8 pairs: theory and practice",
+  vid_p:"Each video lasts 5 minutes at most and has captions in Spanish and English. Captions follow the language you choose above.",
+  q_k:"03 · Quantum computing", q_t:"From bit to qubit",
+  q_p:"Our simulator works with bits that are 0 or 1. A qubit can be in a superposition of both, and two qubits can become entangled.",
+  q1:"Hadamard puts qubit 0 in superposition and CNOT entangles it with qubit 1.",
+  q2:"When measured, only 00 and 11 appear, each close to 50 %. Never 01 or 10.",
+  q3:"Real hardware uses superconducting transmons at 10–15 mK, driven by a classical CPU that sends microwave pulses to the QPU.",
+  q_code:"See the Qiskit script", q_doc:"Theory and hardware",
+  q_h:"Result with 1024 shots", q_hp:"P(00) ≈ 50 %, P(11) ≈ 50 %, P(01) = P(10) = 0 %. The real histogram made by the script is in the repository.",
+  team_k:"04 · The team",
+  ali_r1:"CPU, buses and cache", ali_r2:"Integration and Gitflow",
+  ali_b:"Software Engineering student at UCB Santa Cruz. At 404 Angels she built the CPU and control unit, the buses with tri-state buffers, the control word and the L1I, L1D and L2 cache hierarchy. She also coordinated the repository, branches and releases.",
+  pao_r1:"Virtual memory and I/O", pao_r2:"Assembler and quantum",
+  pao_b:"Software Engineering student at UCB Santa Cruz. At 404 Angels she built the virtual memory with page faults and FIFO, the keyboard and LCD screen, the assembler with its CRUD editor and the quantum computing module in Qiskit.",
+  cat_t:"The course",
+  cat_p:"Computer Architecture (SIS-131) · Professor: Ing. Paulo César Loayza Carrasco · Software Engineering · Universidad Católica Boliviana \"San Pablo\", Santa Cruz Campus · Semester II-2026.",
+  res_k:"05 · Resources", res_t:"The whole project, open",
+  r1_t:"Simulator (.xlsm)", r1_p:"Direct download of the macro-enabled Excel file.",
+  r2_t:"Repository", r2_p:"VBA and Python code, programs and releases.",
+  r3_t:"Kanban board", r3_p:"Every team task and its progress.",
+  r4_t:"Technical documentation", r4_p:"Architecture, control word, ISA, memory maps and manual.",
+  r5_t:"Instruction set", r5_p:"Opcodes in hexadecimal and encoding.",
+  r6_t:"Slides", r6_p:"Defense presentation, in the latest release.",
+  foot:"Open-source educational project"
+};
+
+const I18N_ES = {};
+document.querySelectorAll("[data-i18n]").forEach(el => { I18N_ES[el.dataset.i18n] = el.innerHTML; });
+
+let lang = "es";
+const REPO = "https://github.com/aliciabelaunde/404-angels-cpu-simulator/blob/main/";
+
+function videoHTML(v, kind) {
+  const label = `<div class="label">${T[lang][kind]} <span class="cc">CC ES/EN</span></div>`;
+  const title = `<div class="title">${v[lang]}</div>`;
+  if (!v.id) return `<div class="vid">${label}<div class="frame"><div class="soon">${T[lang].soon}</div></div>${title}</div>`;
+  return `<div class="vid">${label}<div class="frame" data-id="${v.id}">
+      <img src="https://i.ytimg.com/vi/${v.id}/hqdefault.jpg" alt="">
+      <div class="play"></div>
+      <button aria-label="Play" onclick="playVideo(this.parentElement)"></button>
+    </div>${title}</div>`;
+}
+
+function playVideo(frame) {
+  const id = frame.dataset.id;
+  frame.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&cc_load_policy=1&cc_lang_pref=${lang}&hl=${lang}&rel=0"
+    title="Video" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+}
+
+function renderPairs() {
+  document.getElementById("pairs").innerHTML = PAIRS.map((p, i) => `
+    <div class="pair">
+      <div class="pair-head"><span class="pair-num">${String(i + 1).padStart(2, "0")}</span><h3>${p[lang]}</h3></div>
+      <div class="pair-videos">${videoHTML(p.theory, "theory")}${videoHTML(p.practice, "practice")}</div>
+    </div>`).join("");
+}
+
+function setLang(l) {
+  lang = l;
+  document.documentElement.lang = l;
+  const dict = l === "en" ? I18N_EN : I18N_ES;
+  document.querySelectorAll("[data-i18n]").forEach(el => {
+    const k = el.dataset.i18n;
+    if (dict[k] !== undefined) el.innerHTML = dict[k];
+  });
+  document.getElementById("btn-es").classList.toggle("on", l === "es");
+  document.getElementById("btn-en").classList.toggle("on", l === "en");
+  document.getElementById("readme").href = REPO + (l === "en" ? "README_EN.md" : "README.md");
+  document.getElementById("qdoc").href = REPO + (l === "en" ? "docs/QUANTUM_EN.md" : "docs/QUANTUM.md");
+  renderPairs();
+  try { localStorage.setItem("lang", l); } catch (e) {}
+}
+
+document.querySelectorAll(".links a").forEach(a => a.addEventListener("click", () => document.querySelector(".links").classList.remove("open")));
+
+let saved = null;
+try { saved = localStorage.getItem("lang"); } catch (e) {}
+setLang(saved === "en" ? "en" : "es");
+</script>
+</body>
+</html>

@@ -50,7 +50,7 @@ flowchart TB
     REG --- BI
 
     subgraph EXT["External buses (modBus)"]
-        BC[["Control bus<br/>READ · WRITE · IO · CLOCK"]]
+        BC[["Control bus<br/>READ · WRITE · IO · CLOCK · RESET"]]
         BD[["Address bus (9 bits)"]]
         BDA[["Data bus (8 bits)"]]
     end
@@ -155,7 +155,7 @@ Flags work as in x86. `ADD` sets CF = 1 when there is a carry, and `SUB` and `CM
 | **Internal** | 8/9 bits | PC, IR, MAR, MDR, AX, BX, CX, DX, TMP, ALU | One register with `En_` = 1 |
 | **External data** | 8 bits, bidirectional | MDR ↔ cache/memory, keyboard, LCD | MEM (read), MDR (write), KBD (`IN`), register (`OUT`) |
 | **Address** | 9 bits | MAR → memory | MAR |
-| **Control** | 4 lines | CU → memory and I/O | READ, WRITE, IO, CLOCK |
+| **Control** | 5 lines | CU → memory and I/O | READ, WRITE, IO, CLOCK, RESET |
 
 ### Tri-state buffers
 
@@ -173,6 +173,52 @@ The simulator checks this rule on every pulse and shows the result in the *Bus r
 
 - `En_X` (Enable): X puts its value on the bus.
 - `Ld_X` (Load): X saves the value on the bus at the clock edge.
+
+### Control word bit by bit
+
+On every clock pulse the control unit sends a 24-bit vector:
+
+$$CW = (b_0, b_1, \ldots, b_{23}) \qquad b_i \in \{0, 1\}$$
+
+$b_i = 1$ means that signal $i$ is **active** in that pulse and $b_i = 0$ that it is **idle**: for an `En_` signal, its buffer stays in **High-Z**. The **Binary** row of the CPU sheet shows the bits from left to right, from $b_0$ to $b_{23}$.
+
+**One-driver rule:** on each bus, at most one `En_` signal is 1:
+
+$$\sum_{X \,\in\, \text{bus}} En\_X \le 1$$
+
+| Bit | Signal | Group | When it is 1 |
+|---|---|---|---|
+| $b_0$ | `En_PC` | Control | PC puts its address on the internal bus |
+| $b_1$ | `Ld_PC` | Control | PC saves the value on the internal bus (jump taken) |
+| $b_2$ | `PC_Inc` | Control | PC ← PC + 1 |
+| $b_3$ | `Ld_MAR` | Control | MAR saves the address on the internal bus and puts it on the address bus |
+| $b_4$ | `En_MDR` | Control | MDR puts its value on the internal bus, or on the external data bus when writing to memory |
+| $b_5$ | `Ld_MDR` | Control | MDR saves the value coming from memory or from the internal bus |
+| $b_6$ | `En_IR` | Control | IR puts its operand (jump address) on the internal bus |
+| $b_7$ | `Ld_IR` | Control | IR saves the opcode coming on the internal bus |
+| $b_8$ | `En_AX` | Registers | AX puts its value on the internal bus |
+| $b_9$ | `Ld_AX` | Registers | AX saves the value on the internal bus |
+| $b_{10}$ | `En_BX` | Registers | BX puts its value on the internal bus |
+| $b_{11}$ | `Ld_BX` | Registers | BX saves the value on the internal bus |
+| $b_{12}$ | `En_CX` | Registers | CX puts its value on the internal bus |
+| $b_{13}$ | `Ld_CX` | Registers | CX saves the value on the internal bus |
+| $b_{14}$ | `En_DX` | Registers | DX puts its value on the internal bus |
+| $b_{15}$ | `Ld_DX` | Registers | DX saves the value on the internal bus |
+| $b_{16}$ | `En_TMP` | ALU | TMP puts the result on the internal bus |
+| $b_{17}$ | `Ld_TMP` | ALU | TMP saves the ALU result or the keyboard character |
+| $b_{18}$ | `ALU` | ALU | The ALU operates; the operation is given separately (`ALU_ADD`, `ALU_SUB`, …) |
+| $b_{19}$ | `Mem_R` | Memory / I/O | Memory read: the **READ** line turns on |
+| $b_{20}$ | `Mem_W` | Memory / I/O | Memory write: the **WRITE** line turns on |
+| $b_{21}$ | `IO` | Memory / I/O | I/O access (`IN` or `OUT`): the **IO** line turns on |
+| $b_{22}$ | `En_KBD` | Memory / I/O | The keyboard buffer puts the character on the external data bus |
+| $b_{23}$ | `Ld_LCD` | Memory / I/O | The LCD saves the character coming on the external data bus |
+
+**Example:** in `MAR ← PC` only `En_PC` ($b_0$) and `Ld_MAR` ($b_3$) are active:
+
+```
+CW = 10010000 00000000 00000000
+     b0 ... b7 b8 ...b15 b16...b23
+```
 
 ### Control words by phase
 
@@ -193,7 +239,7 @@ The simulator checks this rule on every pulse and shows the result in the *Bus r
 ### What the CPU sheet shows
 
 - Bus table: for every component it shows `EN = 1` (green), `LD = 1` (blue) or `Z` (High-Z, gray), the value travelling on each bus and the 24 bits of the control word.
-- Animated diagram: boxes for the registers, the memory, the keyboard and the LCD; wires that light up in orange when they carry data; tri-state triangles in green (Enable) or gray (High-Z); and READ, WRITE, IO and CLOCK lamps for the control bus.
+- Animated diagram: boxes for the registers, the memory, the keyboard and the LCD; wires that light up in orange when they carry data; tri-state triangles in green (Enable) or gray (High-Z); and READ, WRITE, IO, CLOCK and RESET lamps for the control bus. The RESET lamp lights up during the pulse when the RESET button is pressed.
 
 
 ## 4. L1I / L1D / L2 cache hierarchy
@@ -328,6 +374,20 @@ Register codes: `AX = 00`, `BX = 01`, `CX = 10`, `DX = 11`. Official reference: 
 
 Encoding example: `21h` = `0010 00 01`, which is operation 2 (ADD), destination 00 (AX) and source 01 (BX), so `21h` is `ADD AX, BX`.
 
+### Addressing modes
+
+| Mode | Where the operand is | Effective address | Example | Code | Bytes | Pulses |
+|---|---|---|---|---|---|---|
+| **Register** | In a register | — | `ADD AX, BX` | `21` | 1 | 6 |
+| **Immediate** | In the instruction itself | — | `MOV AX, 05h` | `80 05` | 2 | 9 |
+| **Direct** | In memory, at the address written in the instruction | $EA = addr_9$ | `LOAD AX, [101h]` | `A0 01 01` | 3 | 13 |
+| **Register indirect (base BX)** | In memory, at the address given by BX | $EA = 100h + BX$ | `LOAD AX, [BX]` | `A8` | 1 | 7 |
+
+- In **direct** mode the 9-bit address takes two bytes: first the low byte and then the high byte (little-endian). `101h` → `01 01`.
+- In **indirect** mode, BX walks through the data area `100h–1FFh`. It is used for arrays: `INC BX` moves to the next element.
+- **Jumps** (`JMP`, `JZ`, …) use direct addressing: `PC ← addr9`.
+- `IN` and `OUT` use **memory-mapped I/O** with an implicit address: the keyboard is at `1E0h–1E7h` and the LCD at `1E8h–1EFh`.
+
 ### Virtual memory map
 
 | Range | Use |
@@ -336,21 +396,56 @@ Encoding example: `21h` = `0010 00 01`, which is operation 2 (ADD), destination 
 | `100h–1DFh` | Data (pages 8–14) |
 | `1E0h–1E7h` | Keyboard queue (page 15) |
 | `1E8h–1EFh` | LCD buffer (page 15) |
+| `1F0h–1FFh` | Free (page 15) |
+
+### Physical memory map (256-byte RAM)
+
+| Frame | Physical addresses | Use |
+|---|---|---|
+| 0 | `00h–1Fh` | Program page assigned by FIFO |
+| 1 | `20h–3Fh` | Program page assigned by FIFO |
+| 2 | `40h–5Fh` | Program page assigned by FIFO |
+| 3 | `60h–7Fh` | Program page assigned by FIFO |
+| 4 | `80h–9Fh` | Program page assigned by FIFO |
+| 5 | `A0h–BFh` | Program page assigned by FIFO |
+| 6 | `C0h–DFh` | Program page assigned by FIFO |
+| 7 | `E0h–FFh` | **Pinned to page 15:** keyboard queue `E0h–E7h`, LCD buffer `E8h–EFh`, free `F0h–FFh` |
+
+**Translation:** physical address $= PFN \times 32 + offset$. Frames 0–6 change page with every page fault; frame 7 never leaves RAM and its area `E0h–EFh` does not go through the cache.
+
+```mermaid
+flowchart LR
+    subgraph V["Virtual memory: 512 B, 16 pages"]
+        P0["Pages 0–7<br/>code"]
+        P8["Pages 8–14<br/>data"]
+        P15["Page 15<br/>keyboard and LCD"]
+    end
+    subgraph F["Physical RAM: 256 B, 8 frames"]
+        F06["Frames 0–6<br/>FIFO"]
+        F7["Frame 7<br/>pinned"]
+    end
+    P0 -- page fault --> F06
+    P8 -- page fault --> F06
+    P15 -- always --> F7
+```
 
 
 ## 8. Program directory
 
-The programs are not written inside the VBA code. They live in the cells of the Programs sheet, in columns K, L and M, and the [`programs/`](programs/) folder keeps a copy of each one.
+The programs are not written inside the VBA code. They live in the cells of the Programs sheet, in columns K to R (8 slots, one column per program), and the [`programs/`](programs/) folder keeps a copy of each one. There is one program per topic, so every part of the computer has a program that shows it. Line 1 of each program is its name and line 2 is a short description that the catalog shows next to the name.
 
-| # | Program | What it shows | Result |
-|---|---|---|---|
-| 1 | [`01_loops_factorial.asm`](programs/01_loops_factorial.asm) | Nested loops with AX, BX, CX and DX | `5! = 120 = 78h` at `101h` |
-| 2 | [`02_keyboard_echo.asm`](programs/02_keyboard_echo.asm) | `IN` / `OUT`: whatever is typed on the keyboard appears on the LCD | 8 characters on the LCD |
-| 3 | [`03_page_faults.asm`](programs/03_page_faults.asm) | Scattered accesses to pages 8–14: page faults, FIFO, write back and cache misses | `SUM = 23h` at `1DFh` |
+| # | Program | What it shows | Watch | Result |
+|---|---|---|---|---|
+| 1 | [`01_loops_factorial.asm`](programs/01_loops_factorial.asm) | Nested loops, the ALU and the flags ZF and CF | CPU | `5! = 120 = 78h` at `101h` |
+| 2 | [`02_keyboard_echo.asm`](programs/02_keyboard_echo.asm) | `IN` / `OUT`: whatever is typed on the keyboard appears on the LCD | IO | 8 characters on the LCD |
+| 3 | [`03_page_faults.asm`](programs/03_page_faults.asm) | Page faults, FIFO replacement, write back and swap | Memory | `SUM = 23h` at `1DFh` |
+| 4 | [`04_load_store.asm`](programs/04_load_store.asm) | `LOAD` / `STORE` with a direct address: READ and WRITE on the control bus | CPU | `2Ah` at `102h` |
+| 5 | [`05_cache_hits.asm`](programs/05_cache_hits.asm) | Reads on the same line (hits) and on different lines (misses) | Cache | L1D: 7 hits and 5 misses |
+| 6 | [`06_flags.asm`](programs/06_flags.asm) | `ADD` and `SUB` setting CF (carry and borrow), SF and ZF | CPU | `AX = 0`, ZF = 1 |
 
-The [`programs/examples`](programs/examples/) folder also has 18 short examples, one per instruction type, each with its input and expected output. Its [README](programs/examples/README.md) explains how to run them.
+Slots 7 and 8 are empty, so NEW always has room.
 
-The assembler works in two passes. It accepts labels (`LOOP:`), comments (`;`), decimal or hexadecimal numbers (`0Ch`, `1E0h`) and the `ORG` and `DB` directives. Lines with errors turn red and show what is wrong.
+**Two-pass assembler:** it accepts labels (`LOOP:`), comments (`;`), decimal or hexadecimal numbers (`0Ch`, `1E0h`) and the `ORG` and `DB` directives. Lines with errors turn red and show what is wrong.
 
 Syntax:
 ```
@@ -373,13 +468,54 @@ LABEL:  MNEMONIC operand1, operand2   ; comment
 | **STEP INSTR** | Runs **one whole instruction**, from FETCH to STORE |
 | **RUN** | Runs until `HLT`, with the delay in ms set in the **Run delay** cell |
 | **PAUSE** | Stops RUN without losing the state |
-| **RESET** | Sets the registers, flags and PC to 0. Memory is kept |
+| **RESET** | Clean restart: registers, flags, PC, caches, keyboard and LCD go back to their initial state, and the RESET line of the control bus turns on. The loaded program is kept |
 
 ### Running a program
-1. On the Programs sheet, press OPEN 1, OPEN 2 or OPEN 3. The program is copied to the editor (column B), where you can change it or write a new one.
+1. On the **Programs** sheet, write the program number (1 to 8) in cell **H4** and press **OPEN**: the program is copied to the editor (column B), where it can be changed.
 2. Press ASSEMBLE to check the syntax and see the address and bytes of each line. Then press LOAD PROGRAM to load it into virtual memory.
 3. On the CPU sheet, use STEP, STEP INSTR or RUN.
 4. Watch the other sheets while it runs: CPU (registers, phases, control word and bus diagram), Cache (L1I, L1D and L2 hits and misses), Memory (page table and page faults), IO (keyboard and LCD) and Log (history of every micro-operation).
+
+### The simulator sheets
+
+**CPU:** registers, flags, cycle phases, buttons, bus table, control word and animated diagram.
+
+![CPU sheet](docs/assets/screens/cpu.png)
+
+**Programs:** catalog, CRUD panel (H4 + OPEN, NEW, SAVE, DELETE) and editor with addresses and bytes.
+
+![Programs sheet](docs/assets/screens/programs.png)
+
+**Cache:** L1I, L1D and L2 lines, hit and miss counters, and the path of the last access.
+
+![Cache sheet](docs/assets/screens/cache.png)
+
+**Memory:** address translation, frame table, physical RAM, swap and page faults.
+
+![Memory sheet](docs/assets/screens/memory.png)
+
+**IO:** keyboard with its circular queue and the 8x1 LCD.
+
+![IO sheet](docs/assets/screens/io.png)
+
+**Log:** micro-operation history of every pulse.
+
+![Log sheet](docs/assets/screens/log.png)
+
+### Program editor (CRUD)
+
+Every button uses the program number written in cell **H4**.
+
+| Button | Operation | What it does |
+|---|---|---|
+| **NEW** | Create | Creates a program in the first free slot of the catalog and opens it in the editor |
+| **OPEN** | Read | Copies the program to the editor |
+| **SAVE** | Update | Saves the editor into the program in H4 and saves the file, so the change is kept after closing Excel |
+| **DELETE** | Delete | Asks for confirmation (**Yes / No**) and empties that slot of the catalog |
+
+**Line 1** of the program is its name, for example `; My program`, and **line 2** its description. After saving it, **ASSEMBLE** → **LOAD PROGRAM** → **RUN** runs it.
+
+The catalog list (A5:C12) shows the number, name and description of each program, or `(empty)` if the slot is free. A message in the Result row turns green when the action worked and red when it did not (for example, a number outside 1 to 8 or a full catalog).
 
 ### For developers: building the spreadsheet from `src/`
 1. Excel → *Trust Center → Macro Settings* → check *Trust access to the VBA project object model*.
@@ -458,8 +594,7 @@ The board is in GitHub Projects with the columns Backlog → Ready → In progre
 ├── 404 Angels - CPU Simulator.xlsm   # final spreadsheet (releases only)
 ├── README.md                         # Spanish documentation
 ├── README_EN.md                      # English documentation
-├── programs/                         # the 3 catalog programs (.asm)
-│   └── examples/                     # 18 examples, one per instruction type
+├── programs/                         # the 6 catalog programs (.asm), one per topic
 ├── src/                              # VBA modules (.bas), one per subsystem
 │   ├── modCore.bas  modBus.bas  modCache.bas
 │   ├── modVirtualMemory.bas  modIO.bas  modAssembler.bas

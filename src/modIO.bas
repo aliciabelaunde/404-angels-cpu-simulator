@@ -143,7 +143,7 @@ End Sub
 
 '==============================================================================
 '  4. SHEET "IO"
-'     A4:I6    keyboard: type in B5 and press SEND
+'     A3:I6    keyboard: type in B5 and press SEND (row 4 is a small gap)
 '     A8:I17   keyboard queue E0h-E7h with HEAD / TAIL / COUNT
 '     A19:I23  LCD 8x1 E8h-EFh with cursor
 '     A25:C25  bus signals En_KBD and Ld_LCD (read from modBus)
@@ -152,12 +152,15 @@ End Sub
 '  Colors: yellow = read now (IN) or written now (OUT), green = just typed,
 '          red = queue full
 '==============================================================================
+' Section bar, same style as the CPU and Cache sheets (modCore, modCache):
+' white bold text on navy RGB(31, 42, 74), written once and centered across the range
 Private Sub IoHeader(ByVal c As Range, ByVal txt As String)
-    c.Value = txt
+    c.Value = ""
+    c.Cells(1, 1).Value = txt
     c.Font.Bold = True
     c.Font.Color = RGB(255, 255, 255)
-    c.Interior.Color = RGB(64, 64, 64)
-    c.HorizontalAlignment = xlCenter
+    c.Interior.Color = RGB(31, 42, 74)
+    c.HorizontalAlignment = xlCenterAcrossSelection
 End Sub
 
 Private Function CharText(ByVal v As Long) As String
@@ -172,20 +175,21 @@ Public Sub IO_SetupSheet()
     Dim ws As Worksheet, i As Long, shp As Shape
     Set ws = GetSheet(SH_IO)
     ws.Cells.Clear
-    ws.Cells.Font.Name = "Consolas"
+    ws.Cells.Font.Name = "Calibri"
     ws.Cells.Font.Size = 10
     ws.Columns("A").ColumnWidth = 16
     ws.Columns("B:I").ColumnWidth = 8
 
-    ws.Range("A1").Value = TEAM_NAME & " - Keyboard and LCD 8x1"
-    ws.Range("A1").Font.Size = 16
-    ws.Range("A1").Font.Bold = True
+    IoHeader ws.Range("A1:I1"), TEAM_NAME & "  -  KEYBOARD AND LCD 8x1"
+    ws.Range("A1").Font.Size = 14
     ws.Range("A2").Value = "Memory-mapped I/O in RAM frame 7: keyboard queue E0h-E7h, LCD buffer E8h-EFh"
 
     ' keyboard input
-    IoHeader ws.Range("A4:I4"), "KEYBOARD"
+    IoHeader ws.Range("A3:I3"), "KEYBOARD"
+    ws.Rows(4).RowHeight = 6                ' small gap between the bar and the input
     ws.Range("A5").Value = "Type text:"
     ws.Range("B5:D5").Interior.Color = RGB(255, 242, 204)
+    ws.Rows(5).VerticalAlignment = xlCenter
     ws.Range("B5").NumberFormat = "@"
     ws.Range("A6").Value = "Write in B5 and press SEND. Each char goes to the queue (max 8)."
     ws.Range("A6").Font.Size = 8
@@ -195,13 +199,15 @@ Public Sub IO_SetupSheet()
     For i = ws.Shapes.Count To 1 Step -1
         If Left(ws.Shapes(i).Name, 5) = "btnIO" Then ws.Shapes(i).Delete
     Next i
-    Set shp = ws.Shapes.AddShape(5, ws.Range("F5").Left, ws.Range("F5").Top - 2, ws.Range("F5:G5").Width, ws.Range("F5").Height + 4)
+    ws.Rows(5).RowHeight = 22                ' room for the button inside row 5, under the KEYBOARD bar
+    Set shp = ws.Shapes.AddShape(5, ws.Range("F5").Left + 2, ws.Range("F5").Top + 2, ws.Range("F5:G5").Width - 4, ws.Range("F5").Height - 4)
     shp.Name = "btnIOSend"
     shp.Fill.ForeColor.RGB = RGB(84, 130, 53)
     shp.Line.Visible = msoFalse
     shp.OnAction = "BtnKeyboardSend"
     shp.TextFrame.Characters.Text = "SEND"
     shp.TextFrame.Characters.Font.Bold = True
+    shp.TextFrame.Characters.Font.Size = 10
     shp.TextFrame.Characters.Font.Color = RGB(255, 255, 255)
     shp.TextFrame.HorizontalAlignment = xlHAlignCenter
     shp.TextFrame.VerticalAlignment = xlVAlignCenter
@@ -242,11 +248,19 @@ Public Sub IO_SetupSheet()
     ws.Range("C25").Value = "Ld_LCD"
     ws.Range("A27").Value = "Last event"
 
-    ws.Range("B9:I23").HorizontalAlignment = xlCenter
+    ws.Range("B9:I17,B20:I23").HorizontalAlignment = xlCenter   ' not row 19: the LCD bar stays centered
     ws.Range("B10:I11").NumberFormat = "@"
     ws.Range("B21:I22").NumberFormat = "@"
     ws.Range("B14:B17").HorizontalAlignment = xlLeft
     ws.Range("B25:C25").HorizontalAlignment = xlCenter
+
+    ' style of the CPU sheet: bold labels, blue address row, Consolas for values, soft borders
+    ws.Range("A5,A9:A12,A14:A17,A20:A23,A25,A27").Font.Bold = True
+    ws.Range("B9:I9,B20:I20").Interior.Color = RGB(47, 111, 181)
+    ws.Range("B9:I9,B20:I20").Font.Color = RGB(255, 255, 255)
+    ws.Range("B9:I23,B25:C25").Font.Name = "Consolas"
+    ws.Range("A9:I12,A14:D17,A20:I23,A25:C25").Borders.LineStyle = xlContinuous
+    ws.Range("A9:I12,A14:D17,A20:I23,A25:C25").Borders.Color = RGB(200, 208, 222)
 
     IO_Paint
 End Sub
